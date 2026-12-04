@@ -17,6 +17,7 @@ class Brief(BaseModel):
     format: Literal["vo_broll", "ai_ugc"] = "vo_broll"  # also the style profile name
     target_length_s: float = Field(ge=10, le=60)
     cta: str = Field(min_length=1, description="call to action, said at the end")
+    brand: str = ""  # used to scope correction rules ("brand" rules)
     brand_notes: str = ""
     product_terms: list[str] = Field(
         default_factory=list, description="spoken words that count as product mentions"

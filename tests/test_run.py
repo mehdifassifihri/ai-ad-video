@@ -9,6 +9,8 @@ from typer.testing import CliRunner
 
 from adforge import cli
 from adforge.cli import app
+from adforge.memory.store import Rule, add_rule, deactivate_rule
+from adforge.models.profile import load_profile_file
 from adforge.models.timeline import load_timeline
 from adforge.models.transcript import Transcript, Word
 from adforge.utils.ffmpeg import probe
@@ -61,16 +63,22 @@ def test_brief_to_variants_and_rerender(tmp_path: Path, monkeypatch: pytest.Monk
     monkeypatch.setattr(voice_factory, "get_voice_provider", lambda: voice)
     monkeypatch.setattr(cli, "_qa_transcriber", CaptionEcho)
 
+    # rules saved by an earlier review: bigger captions (style) + a planner instruction
+    add_rule(Rule(scope="format", scope_value="vo_broll", rule_text="Bigger captions",
+                  applies_to=["style"], style_changes={"captions.font_size": 104}))  # fmt: skip
+    add_rule(Rule(scope="brand", scope_value="Stride", rule_text="Mention the grip early",
+                  applies_to=["planner"]))  # fmt: skip
+
     runner = CliRunner()
     result = runner.invoke(
-        app, ["run", str(BRIEF_PATH), "--runs-dir", str(tmp_path), "--variants", "1"]
+        app, ["run", str(BRIEF_PATH), "--runs-dir", str(tmp_path / "runs"), "--variants", "1"]
     )
     assert result.exit_code == 0, result.output
     assert len(llm.requests) == 2  # one plan + one body edit, shared by all 5 variants
     assert len(voice.calls) == 6  # body + 5 hooks, each said once
     assert "product mentions on a product clip: 1/1" in result.output
 
-    (run_dir,) = tmp_path.iterdir()
+    (run_dir,) = (tmp_path / "runs").iterdir()
     for name in ("brief.json", "plan.json", "body/timeline.json", "body/edit_decision.json",
                  "llm/plan_1.json", "llm/edit_1.json", "transcripts/body.json",
                  "assets/voice/variant_5.wav", "assets/music/placeholder_upbeat.m4a"):  # fmt: skip
@@ -96,12 +104,26 @@ def test_brief_to_variants_and_rerender(tmp_path: Path, monkeypatch: pytest.Monk
     # re-render from the folder alone: no LLM/voice available at all
     monkeypatch.setattr(llm_factory, "get_llm_client", lambda: pytest.fail("LLM called"))
     monkeypatch.setattr(voice_factory, "get_voice_provider", lambda: pytest.fail("voice called"))
+    assert load_profile_file(run_dir / "profile.yaml").captions.font_size == 104
+    assert [r["rule_text"] for r in json.loads((run_dir / "rules_applied.json").read_text())] == [
+        "Bigger captions", "Mention the grip early"
+    ]  # fmt: skip
+    assert "- Mention the grip early" in llm.requests[0]["messages"][0]["content"]
+    assert "Mention the grip early" not in llm.requests[1]["messages"][0]["content"]  # editor
+    style_line = next(
+        ln
+        for ln in (run_dir / "variants" / "hook_1.captions.ass").read_text().splitlines()
+        if ln.startswith("Style: Caption,")
+    )
+    assert style_line.split(",")[2] == "104"
+
     report = json.loads((run_dir / "qa_report.json").read_text())
     assert list(report["variants"]) == ["hook_1"]
     assert report["status"] == "passed", report
     assert (run_dir / "variants" / "hook_1.qa.json").is_file()
     assert "QA: passed" in result.output
 
+    deactivate_rule(1)  # later rule changes must not alter how this run re-renders
     again = runner.invoke(app, ["rerender", str(run_dir), "--variants", "1"])
     assert again.exit_code == 0, again.output
     assert _md5(first) == before

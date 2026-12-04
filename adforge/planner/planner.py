@@ -9,7 +9,7 @@ from adforge.llm.structured import Attempt, StructuredError, run_structured
 from adforge.models.brief import Brief
 from adforge.models.library import ClipLibrary, load_library
 from adforge.models.plan import HOOK_COUNT, Plan
-from adforge.models.profile import load_profile
+from adforge.models.profile import StyleProfile, load_profile
 from adforge.planner.checks import HOOK_MAX_WORDS, check_plan, word_budget
 from adforge.prompts import Prompt, load_prompt
 
@@ -36,9 +36,12 @@ class PlanResult:
 
 
 def build_prompt(
-    brief: Brief, library: ClipLibrary, corrections: list[str] | None = None
+    brief: Brief,
+    library: ClipLibrary,
+    corrections: list[str] | None = None,
+    profile: StyleProfile | None = None,
 ) -> Prompt:
-    profile = load_profile(brief.format)
+    profile = profile or load_profile(brief.format)
     lo, hi = word_budget(brief.target_length_s)
     tags = sorted({t for c in library.clips for t in c.tags})
     return load_prompt(
@@ -68,7 +71,8 @@ def run_planner(
     brief: Brief,
     library: ClipLibrary | None = None,
     corrections: list[str] | None = None,
+    profile: StyleProfile | None = None,
 ) -> PlanResult:
-    prompt = build_prompt(brief, library or load_library(), corrections)
+    prompt = build_prompt(brief, library or load_library(), corrections, profile)
     plan, attempts = run_structured(llm, prompt, Plan, lambda p: check_plan(p, brief), PlanError)
     return PlanResult(plan, prompt, attempts)

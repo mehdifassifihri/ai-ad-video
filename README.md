@@ -143,6 +143,33 @@ re-normalized, picture untouched; `--fix` for `adforge qa`); a hook that repeats
 a new clip and is re-rendered once. Anything else is marked `needs_attention`. Results:
 `variants/hook_N.qa.json` and `qa_report.json` in the run folder.
 
+## Review and correction memory
+
+```
+uv sync --extra review
+uv run streamlit run review_app/app.py
+```
+
+Pick a run, watch its ads (with their QA results), and **Approve** or **Reject** each one.
+Approved ads are copied to `exports/` with names like
+`stride_stride-one-running-shoe_vo-broll_pain-question-h1_9x16_24s_20261204.mp4`.
+
+Write a note under an ad ("captions too small") and press **Note → rule**: the LLM turns it
+into one specific rule and shows it; nothing is saved until you press **Save rule**. A rule can
+- guide the **planner** or the **edit agent** (its text is added to their prompts), and/or
+- change the **style** profile directly (caption size, colours, words per caption, position,
+  pacing numbers), validated like the profile itself, safe zone included.
+
+Rules are scoped to a brand, a format or everything, live in `memory.sqlite`, and apply to the
+next matching `adforge run`. Each run keeps `rules_applied.json` and its own `profile.yaml`, so
+re-rendering an old run never changes when rules change later. Same from the terminal:
+
+```
+uv run python -m adforge.cli rules note "captions too small" --run runs/<id>
+uv run python -m adforge.cli rules list            # rules off <id> to switch one off
+uv run python -m adforge.cli approve runs/<id> 2   # export hook 2
+```
+
 ## Development
 
 ```

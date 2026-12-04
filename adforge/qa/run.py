@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from adforge.models.profile import StyleProfile
 from adforge.models.qa import QAItem, QAReport
 from adforge.models.timeline import Timeline
 from adforge.qa.captions import check_captions_match, check_safe_zone
@@ -21,8 +22,12 @@ def run_qa(
     base_dir: Path | None = None,
     transcriber: Transcriber | None = None,
     log_path: Path | None = None,
+    profile: StyleProfile | None = None,
 ) -> QAReport:
-    """`base_dir` resolves the timeline's relative sources (default: the video's folder)."""
+    """`base_dir` resolves the timeline's relative sources (default: the video's folder).
+
+    `profile`: the run's rules-applied profile (captions are checked as they were drawn).
+    """
     base_dir = base_dir or video.parent
     info = probe(video, log_path)
     items = [*check_loudness(video, log_path), check_duration(info, timeline), check_format(info)]
@@ -37,7 +42,7 @@ def run_qa(
                                 detail="no transcriber"))  # fmt: skip
         else:
             items.append(check_captions_match(video, timeline, transcriber))
-        items.append(check_safe_zone(timeline))
+        items.append(check_safe_zone(timeline, profile))
         items.append(repeats_item(find_repeats(video, timeline, base_dir), timeline))
     report = QAReport(video=video.name, items=items)
     report.status = "passed" if report.passed else "needs_attention"

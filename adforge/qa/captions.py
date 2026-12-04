@@ -10,11 +10,12 @@ from pathlib import Path
 
 import numpy as np
 
-from adforge.models.profile import load_profile
+from adforge.models.profile import StyleProfile
 from adforge.models.qa import QAItem
 from adforge.models.timeline import Canvas, CaptionWord, Timeline
 from adforge.models.transcript import Word
 from adforge.render.captions import SAFE_BOTTOM_PX, SAFE_TOP_PX, write_ass
+from adforge.render.pipeline import caption_profile
 from adforge.transcribe.base import Transcriber, spoken_token
 from adforge.utils.ffmpeg import run_ffmpeg
 
@@ -115,11 +116,11 @@ def safe_zone_item(ink: list[InkFrame], canvas: Canvas) -> QAItem:
     )
 
 
-def check_safe_zone(timeline: Timeline) -> QAItem:
+def check_safe_zone(timeline: Timeline, profile: StyleProfile | None = None) -> QAItem:
     captions = timeline.tracks.captions
     if not captions:
         return QAItem(check="caption_safe_zone", passed=True, skipped=True, detail="no captions")
-    profile = load_profile(captions[0].style)
+    profile = caption_profile(timeline, profile)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         (work / "fonts").mkdir()

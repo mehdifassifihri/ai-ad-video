@@ -13,6 +13,13 @@ from PIL import Image
 from adforge.utils.ffmpeg import run_ffmpeg
 
 
+@pytest.fixture(autouse=True)
+def _isolated_memory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests never read or write the real memory.sqlite or exports/."""
+    monkeypatch.setenv("ADFORGE_MEMORY_DB", str(tmp_path / "memory.sqlite"))
+    monkeypatch.setenv("ADFORGE_EXPORTS_DIR", str(tmp_path / "exports"))
+
+
 @pytest.fixture
 def make_clip(tmp_path: Path) -> Callable[..., Path]:
     """Create a solid-color (or test-pattern) H.264 clip and return its path."""

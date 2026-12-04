@@ -94,3 +94,16 @@ def load_profile(name: str) -> StyleProfile:
         raise ProfileError(f"unknown style profile '{name}' (available: {known})")
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     return StyleProfile.model_validate({"name": name, **data})
+
+
+def load_profile_file(path: Path) -> StyleProfile:
+    """A profile saved with dump_profile (e.g. a run's profile.yaml, rules already applied)."""
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return StyleProfile.model_validate(data)
+
+
+def dump_profile(profile: StyleProfile, path: Path) -> None:
+    path.write_text(
+        yaml.safe_dump(profile.model_dump(mode="json"), sort_keys=False, allow_unicode=True),
+        encoding="utf-8",
+    )

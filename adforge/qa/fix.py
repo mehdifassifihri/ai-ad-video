@@ -7,6 +7,7 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
+from adforge.models.profile import StyleProfile
 from adforge.models.qa import QAReport
 from adforge.models.timeline import Timeline
 from adforge.qa.run import run_qa
@@ -45,8 +46,9 @@ def qa_with_fixes(
     transcriber: Transcriber | None = None,
     log_path: Path | None = None,
     rebuild: Rebuild | None = None,
+    profile: StyleProfile | None = None,
 ) -> QAReport:
-    report = run_qa(video, timeline, base_dir, transcriber, log_path)
+    report = run_qa(video, timeline, base_dir, transcriber, log_path, profile)
     if report.passed:
         return report
     failed = {i.check for i in report.critical_failures}
@@ -62,7 +64,7 @@ def qa_with_fixes(
     if not fixes:
         return report
     append_run_log(log_path, f"qa fix {video.name}: {'; '.join(fixes)}")
-    again = run_qa(video, timeline, base_dir, transcriber, log_path)
+    again = run_qa(video, timeline, base_dir, transcriber, log_path, profile)
     again.fixes = fixes
     again.status = "fixed" if again.passed else "needs_attention"
     return again

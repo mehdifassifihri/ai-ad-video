@@ -375,6 +375,8 @@ def run(
     from adforge.llm import LLMError
     from adforge.llm.factory import get_llm_client
     from adforge.llm.structured import StructuredError
+    from adforge.memory.store import matching_rules
+    from adforge.memory.style import StyleChangeError
     from adforge.models.brief import load_brief
     from adforge.models.library import LibraryError, load_library
     from adforge.pipeline.run import run_pipeline
@@ -390,6 +392,7 @@ def run(
             music=LocalMusicProvider(),
             render_variants=only,
             transcriber=_qa_transcriber(),
+            rules=matching_rules(parsed),
         )  # fmt: skip
     except ValidationError as exc:
         typer.echo(f"Invalid brief: {brief}", err=True)
@@ -397,6 +400,12 @@ def run(
         raise typer.Exit(code=2) from None
     except (ProfileError, LibraryError) as exc:
         typer.echo(str(exc), err=True)
+        raise typer.Exit(code=2) from None
+    except StyleChangeError as exc:
+        typer.echo(f"A saved rule's style change is invalid: {exc}", err=True)
+        typer.echo(
+            "See `adforge rules list` and turn it off with `adforge rules off <id>`.", err=True
+        )
         raise typer.Exit(code=2) from None
     except StructuredError as exc:
         typer.echo(f"Failed after one retry; see {exc.run_dir or runs_dir}/llm", err=True)
@@ -445,6 +454,87 @@ def rerender(
     for out in outs:
         typer.echo(f"{out}\n  QA: {_qa_summary(qa.variants[out.stem])}")
     typer.echo(f"QA: {qa.status}  ({run_dir / 'qa_report.json'})")
+
+
+rules_app = typer.Typer(help="Correction rules learned from reviews (memory.sqlite).")
+app.add_typer(rules_app, name="rules")
+
+
+@rules_app.command("list")
+def rules_list(
+    all_rules: Annotated[bool, typer.Option("--all", help="Include switched-off rules.")] = False,
+) -> None:
+    """Show the saved rules."""
+    from adforge.memory.store import list_rules
+
+    rules = list_rules(active_only=not all_rules)
+    if not rules:
+        typer.echo("no rules yet")
+    for rule in rules:
+        typer.echo(rule.describe() + ("" if rule.active else "  (off)"))
+
+
+@rules_app.command("off")
+def rules_off(rule_id: Annotated[int, typer.Argument(help="Rule number.")]) -> None:
+    """Switch a rule off (it stays in the history)."""
+    from adforge.memory.store import deactivate_rule
+
+    if not deactivate_rule(rule_id):
+        typer.echo(f"no rule #{rule_id}", err=True)
+        raise typer.Exit(code=2)
+    typer.echo(f"rule #{rule_id} is off")
+
+
+@rules_app.command("note")
+def rules_note(
+    note: Annotated[str, typer.Argument(help='What to change, e.g. "captions too small".')],
+    run: Annotated[Path, typer.Option(exists=True, file_okay=False, help="Run the note is about.")],
+    variant: Annotated[int | None, typer.Option(help="Hook number the note is about.")] = None,
+    yes: Annotated[bool, typer.Option("--yes", help="Save without asking.")] = False,
+) -> None:
+    """Turn a review note into a rule (LLM), show it, and save it once you confirm."""
+    from adforge.llm import LLMError
+    from adforge.llm.factory import get_llm_client
+    from adforge.memory.review import proposal_for_run
+    from adforge.memory.store import add_rule
+    from adforge.memory.writer import RuleError
+
+    try:
+        proposal, before = proposal_for_run(get_llm_client(), note, run, variant)
+    except RuleError as exc:
+        typer.echo(f"Could not turn the note into a valid rule: {exc}", err=True)
+        raise typer.Exit(code=2) from None
+    except LLMError as exc:
+        typer.echo(f"LLM call failed: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+    rule = proposal.to_rule(source_run=run.name)
+    typer.echo(f"Proposed rule: {rule.rule_text}")
+    where = rule.scope if rule.scope == "global" else f"{rule.scope} = {rule.scope_value}"
+    typer.echo(f"  applies to: {', '.join(rule.applies_to)}   scope: {where}")
+    for field, value in rule.style_changes.items():
+        typer.echo(f"  {field}: {before.get(field)} → {value}")
+    if not yes and not typer.confirm("Save this rule?", default=False):
+        typer.echo("not saved")
+        return
+    saved = add_rule(rule)
+    typer.echo(f"saved rule #{saved.id}; the next matching run will use it")
+
+
+@app.command()
+def approve(
+    run_dir: Annotated[Path, typer.Argument(exists=True, file_okay=False, help="Run folder.")],
+    variant: Annotated[int, typer.Argument(help="Hook number to approve.")],
+    note: Annotated[str, typer.Option(help="Optional review note.")] = "",
+) -> None:
+    """Approve a variant: record it and copy it to exports/ with an ad-platform filename."""
+    from adforge.memory.export import approve_variant
+
+    try:
+        out = approve_variant(run_dir, variant, note)
+    except FileNotFoundError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=2) from None
+    typer.echo(f"approved → {out}")
 
 
 @app.command()

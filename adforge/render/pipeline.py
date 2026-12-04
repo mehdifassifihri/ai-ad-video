@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from adforge.models.profile import ProfileError, load_profile
+from adforge.models.profile import ProfileError, StyleProfile, load_profile
 from adforge.models.timeline import Timeline, dump_timeline, load_timeline
 from adforge.render.audio import SAMPLE_RATE, render_audio
 from adforge.render.captions import check_safe_zone, write_ass
@@ -93,8 +93,12 @@ def render_timeline(
     out: Path,
     log_path: Path | None = None,
     keep_work: bool = False,
+    profile: StyleProfile | None = None,
 ) -> Path:
-    """Render a validated timeline whose relative paths resolve against `base_dir`."""
+    """Render a validated timeline whose relative paths resolve against `base_dir`.
+
+    `profile` replaces the built-in profile of the same name (a run's rules-applied profile).
+    """
     out = out.resolve()  # the final encode runs with cwd=out.parent
     fps = timeline.canvas.fps
     plans = plan_segments(timeline, base_dir)
@@ -110,7 +114,7 @@ def render_timeline(
     audio_wav = render_audio(timeline, base_dir, work, log_path)
     video_graph, vout = assemble_filter(plans, fps)
     if timeline.tracks.captions:
-        video_graph += ";" + _prepare_captions(timeline, out, vout, log_path)
+        video_graph += ";" + _prepare_captions(timeline, out, vout, log_path, profile)
         vout = "[vcap]"
 
     args: list[str] = []
@@ -140,13 +144,25 @@ def captions_file(out: Path) -> str:
     return "captions.ass" if out.stem == "render" else f"{out.stem}.captions.ass"
 
 
-def _prepare_captions(timeline: Timeline, out: Path, vin: str, log_path: Path | None) -> str:
-    """Write the .ass file + fonts/ next to the output; return the subtitles filter step."""
-    out_dir = out.parent
+def caption_profile(timeline: Timeline, profile: StyleProfile | None = None) -> StyleProfile:
+    """The profile the captions are drawn with: `profile` if it has their style's name."""
     styles = {w.style for w in timeline.tracks.captions}
     if len(styles) > 1:
         raise ProfileError(f"captions use several styles {sorted(styles)}; use one per timeline")
-    profile = load_profile(styles.pop())
+    name = styles.pop()
+    return profile if profile is not None and profile.name == name else load_profile(name)
+
+
+def _prepare_captions(
+    timeline: Timeline,
+    out: Path,
+    vin: str,
+    log_path: Path | None,
+    profile: StyleProfile | None = None,
+) -> str:
+    """Write the .ass file + fonts/ next to the output; return the subtitles filter step."""
+    out_dir = out.parent
+    profile = caption_profile(timeline, profile)
     style = profile.captions
     check_safe_zone(style, timeline.canvas, profile.name)
     fonts = out_dir / "fonts"

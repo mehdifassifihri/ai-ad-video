@@ -108,11 +108,11 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 ---
 
 ## M8 — Review UI + correction memory
-- [ ] `memory/store.py`: SQLite table `rules(id, scope[brand|format|global], scope_value, rule_text, created_at, source_run)`
-- [ ] Streamlit app: list runs → play variants → show QA report → Approve / Reject + free-text note
-- [ ] On note: Claude turns the note into a short, specific rule + scope; user confirms before saving
-- [ ] Planner and edit agent load matching rules into their prompts
-- [ ] Approved variants copied to `exports/` with Meta/AppLovin-ready filenames
+- [x] `memory/store.py`: SQLite table `rules(id, scope[brand|format|global], scope_value, rule_text, created_at, source_run)`
+- [x] Streamlit app: list runs → play variants → show QA report → Approve / Reject + free-text note
+- [x] On note: Claude turns the note into a short, specific rule + scope; user confirms before saving
+- [x] Planner and edit agent load matching rules into their prompts
+- [x] Approved variants copied to `exports/` with Meta/AppLovin-ready filenames
 
 **Gate:** add note "captions too small" → rule saved → next run uses bigger captions without code changes.
 

@@ -16,10 +16,12 @@ from adforge.editor.checks import EditContext
 from adforge.editor.metrics import edit_report
 from adforge.llm.base import LLMClient
 from adforge.llm.structured import log_attempts, save_attempts
+from adforge.memory.store import Rule
+from adforge.memory.style import apply_style_changes, merge_changes
 from adforge.models.brief import Brief
 from adforge.models.library import Clip, ClipLibrary
 from adforge.models.plan import dump_plan
-from adforge.models.profile import load_profile
+from adforge.models.profile import StyleProfile, dump_profile, load_profile, load_profile_file
 from adforge.models.qa import QAReport, RunQAReport, dump_report
 from adforge.models.timeline import Timeline, dump_timeline, load_timeline
 from adforge.models.transcript import Transcript, dump_transcript
@@ -90,6 +92,7 @@ def run_pipeline(
     music: MusicProvider,
     render_variants: list[int] | None = None,
     transcriber: Transcriber | None = None,
+    rules: list[Rule] | None = None,
 ) -> RunOutcome:
     """Everything after this needs no API: the run folder re-renders on its own."""
     run_dir = create_run_dir(runs_root, brief_name)
@@ -97,11 +100,14 @@ def run_pipeline(
     (run_dir / "brief.json").write_text(brief.model_dump_json(indent=2) + "\n", encoding="utf-8")
     append_run_log(log, f"run: llm={llm.name} voice={voice.name} video={video.name}")
     outcome = RunOutcome(run_dir)
-    profile = load_profile(brief.format)
+    rules = rules or []
+    profile = apply_rules(rules, load_profile(brief.format), run_dir, log)
+    planner_rules = [r.rule_text for r in rules if "planner" in r.applies_to]
+    editor_rules = [r.rule_text for r in rules if "editor" in r.applies_to]
 
     # 1. plan
     try:
-        planned = run_planner(llm, brief)
+        planned = run_planner(llm, brief, corrections=planner_rules, profile=profile)
     except PlanError as exc:
         save_attempts(run_dir, exc.attempts, prefix="plan")
         log_attempts(log, exc.attempts, "plan")
@@ -139,8 +145,9 @@ def run_pipeline(
     )
     try:
         edited = run_edit_agent(
-            llm, ctx, voiceover="../assets/voice/body.wav", source_of=clip_source
-        )
+            llm, ctx, voiceover="../assets/voice/body.wav", source_of=clip_source,
+            corrections=editor_rules,
+        )  # fmt: skip
     except EditError as exc:
         save_attempts(run_dir, exc.attempts, prefix="edit")
         log_attempts(log, exc.attempts, "edit")
@@ -221,15 +228,17 @@ def run_pipeline(
             if clips == hook_clips[i]:
                 return None
             hook_clips[i] = clips
-            render_variant(path, log)
+            render_variant(path, log, profile)
             return timeline
 
         return rebuild
 
     for variant in outcome.variants:
         if render_variants is None or variant.index in render_variants:
-            variant.render = render_variant(variant.timeline, log)
-            variant.qa = qa_variant(variant.timeline, transcriber, log, repick(variant.index))
+            variant.render = render_variant(variant.timeline, log, profile)
+            variant.qa = qa_variant(
+                variant.timeline, transcriber, log, repick(variant.index), profile
+            )
             outcome.qa.add(variant.timeline.stem, variant.qa)
             dump_report(outcome.qa, run_dir / "qa_report.json")
     return outcome
@@ -240,20 +249,45 @@ def qa_variant(
     transcriber: Transcriber | None,
     log: Path | None,
     rebuild: Rebuild | None = None,
+    profile: StyleProfile | None = None,
 ) -> QAReport:
     report = qa_with_fixes(
         timeline_path.with_suffix(".mp4"), load_timeline(timeline_path), timeline_path.parent,
-        transcriber, log, rebuild,
+        transcriber, log, rebuild, profile,
     )  # fmt: skip
     dump_report(report, timeline_path.with_suffix(".qa.json"))
     return report
 
 
-def render_variant(timeline_path: Path, log: Path | None) -> Path:
+def render_variant(
+    timeline_path: Path, log: Path | None, profile: StyleProfile | None = None
+) -> Path:
     timeline = load_timeline(timeline_path)
     out = timeline_path.with_suffix(".mp4")
     append_run_log(log, f"render: {timeline_path.name}")
-    return render_timeline(timeline, timeline_path.parent, out, log)
+    return render_timeline(timeline, timeline_path.parent, out, log, profile=profile)
+
+
+def apply_rules(rules: list[Rule], base: StyleProfile, run_dir: Path, log: Path) -> StyleProfile:
+    """Style changes from the rules → the run's profile.yaml; every rule → rules_applied.json."""
+    changes = merge_changes([r.style_changes for r in rules if "style" in r.applies_to])
+    profile = apply_style_changes(base, changes) if changes else base
+    dump_profile(profile, run_dir / "profile.yaml")
+    (run_dir / "rules_applied.json").write_text(
+        json.dumps([r.model_dump(mode="json") for r in rules], indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    for rule in rules:
+        append_run_log(log, f"rule applied: {rule.describe()}")
+    if changes:
+        append_run_log(log, f"style changes: {changes}")
+    return profile
+
+
+def run_profile(run_dir: Path) -> StyleProfile | None:
+    """The profile a run was made with (None for runs from before M8: built-in profiles)."""
+    path = run_dir / "profile.yaml"
+    return load_profile_file(path) if path.is_file() else None
 
 
 def rerender_run(
@@ -267,12 +301,13 @@ def rerender_run(
         raise FileNotFoundError(f"no variants/hook_*.json in {run_dir}")
     log = run_dir / "run.log"
     append_run_log(log, "rerender: from the run folder, no API calls")
+    profile = run_profile(run_dir)
     qa = RunQAReport()
     outs = []
     for path in paths:
         if only is not None and int(path.stem.split("_")[1]) not in only:
             continue
-        outs.append(render_variant(path, log))
-        qa.add(path.stem, qa_variant(path, transcriber, log))
+        outs.append(render_variant(path, log, profile))
+        qa.add(path.stem, qa_variant(path, transcriber, log, profile=profile))
     dump_report(qa, run_dir / "qa_report.json")
     return outs, qa
