@@ -7,7 +7,9 @@ Test media used by tests and hand-written timelines. **Add these yourself** (fre
 | `clips/`      | 5–10 vertical stock clips from [Pexels](https://www.pexels.com/videos/) — **1080×1920**, 5–15 s each. Name them by content, e.g. `running_shoe_closeup.mp4`, `runner_park.mp4`, `shoe_lacing.mp4`. Include at least one clear "product" shot. |
 | `music/`      | 1 royalty-free track (Pixabay Music / YouTube Audio Library), `.mp3` or `.wav`, ≥ 60 s. |
 | `sfx/`        | Short sound effects (`whoosh.wav`, `pop.wav`).                                          |
-| `voice/`      | 1 short test voiceover, 15–30 s, `.wav` or `.mp3` (record yourself or any TTS once).   |
+| `voice/`      | Test voiceovers (macOS `say`): `sample_vo.wav` (12.9 s), `vo_gym.wav` (16.9 s), `vo_trail.wav` (20.4 s). |
+| `transcripts/`| Word timings for each VO (Whisper, brand name hand-capitalized).                       |
+| `library/`    | `index.json`: what each clip shows (description, tags, usable window, `product` flag) for the edit agent. |
 | `timelines/`  | Hand-written timeline JSONs (from M1).                                                  |
 | `briefs/`     | Sample briefs (from M5).                                                                |
 

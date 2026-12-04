@@ -1,10 +1,13 @@
 import subprocess
 import sys
+from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from adforge import __version__
 from adforge.cli import app
+from adforge.utils.ffmpeg import probe
 
 runner = CliRunner()
 
@@ -62,3 +65,49 @@ def test_schema_prints_json() -> None:
     result = runner.invoke(app, ["schema"])
     assert result.exit_code == 0
     assert '"title": "Timeline"' in result.output
+
+
+def test_edit_end_to_end_with_fake_claude(tmp_path: Path, monkeypatch) -> None:
+    import adforge.llm.factory as factory
+    from adforge.llm.fake import FakeLLMClient
+    from adforge.models.timeline import load_timeline
+    from tests.editor_helpers import SAMPLE_TRANSCRIPT, SAMPLE_VO, as_json, good_decision
+
+    fake = FakeLLMClient([as_json(good_decision())])
+    monkeypatch.setattr(factory, "get_llm_client", lambda: fake)
+    result = CliRunner().invoke(app, [
+        "edit", str(SAMPLE_VO), "--transcript", str(SAMPLE_TRANSCRIPT),
+        "--product", "Stride One", "--product", "shoes", "--runs-dir", str(tmp_path),
+    ])  # fmt: skip
+    assert result.exit_code == 0, result.output
+    assert "product mentions on a product clip: 2/2" in result.output
+
+    (run_dir,) = tmp_path.iterdir()
+    for name in ("edit_decision.json", "timeline.json", "transcript.json", "render.mp4",
+                 "llm/attempt_1.json", "assets/voiceover.wav", "run.log"):  # fmt: skip
+        assert (run_dir / name).is_file(), name
+    timeline = load_timeline(run_dir / "timeline.json")
+    for seg in timeline.tracks.video:  # the run folder holds every clip it needs
+        assert (run_dir / seg.source).is_file()
+
+    info = probe(run_dir / "render.mp4")
+    video = next(s for s in info["streams"] if s["codec_type"] == "video")
+    assert (video["width"], video["height"]) == (1080, 1920)
+    assert float(info["format"]["duration"]) == pytest.approx(12.93, abs=0.05)
+    assert "edit prompt: edit_agent v1" in (run_dir / "run.log").read_text()
+
+
+def test_edit_reports_rejected_edit(tmp_path: Path, monkeypatch) -> None:
+    import adforge.llm.factory as factory
+    from adforge.llm.fake import FakeLLMClient
+    from tests.editor_helpers import SAMPLE_TRANSCRIPT, SAMPLE_VO
+
+    monkeypatch.setattr(factory, "get_llm_client", lambda: FakeLLMClient(["{}", "{}"]))
+    result = CliRunner().invoke(app, [
+        "edit", str(SAMPLE_VO), "--transcript", str(SAMPLE_TRANSCRIPT),
+        "--runs-dir", str(tmp_path), "--no-render",
+    ])  # fmt: skip
+    assert result.exit_code == 2
+    assert "failed twice" in result.output and "shots" in result.output
+    (run_dir,) = tmp_path.iterdir()
+    assert (run_dir / "llm" / "attempt_2.json").is_file()

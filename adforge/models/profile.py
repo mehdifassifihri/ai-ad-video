@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Self
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 PROFILES_DIR = Path(__file__).resolve().parent.parent / "profiles"
 FONTS_DIR = Path(__file__).resolve().parent.parent / "fonts"
@@ -49,11 +50,37 @@ class CaptionStyle(BaseModel):
         return FONTS_DIR / self.font_file
 
 
+class EditStyle(BaseModel):
+    """Pacing and edit rules the edit agent must follow (checked after every edit)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    avg_shot_s: float = Field(default=2.0, gt=0)
+    min_shot_s: float = Field(default=0.8, gt=0)
+    max_shot_s: float = Field(default=3.5, gt=0)
+    zoom_share: float = Field(default=0.5, ge=0.0, le=1.0)  # fraction of shots with a push-in
+    zoom_max: float = Field(default=1.15, ge=1.0, le=2.0)
+    crossfade_share: float = Field(default=0.0, ge=0.0, le=1.0)
+    product_by_s: float = Field(default=3.0, gt=0)  # a product clip must be on screen by then
+    hook_max_s: float = Field(default=3.0, gt=0)
+    rules: list[str] = Field(default_factory=list)  # free-text style rules for the prompt
+
+    @model_validator(mode="after")
+    def _check_pacing(self) -> Self:
+        if not self.min_shot_s <= self.avg_shot_s <= self.max_shot_s:
+            raise ValueError(
+                f"pacing must satisfy min_shot_s <= avg_shot_s <= max_shot_s, got "
+                f"{self.min_shot_s} / {self.avg_shot_s} / {self.max_shot_s}"
+            )
+        return self
+
+
 class StyleProfile(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str
     captions: CaptionStyle = Field(default_factory=CaptionStyle)
+    edit: EditStyle = Field(default_factory=EditStyle)
 
 
 def available_profiles() -> list[str]:

@@ -14,3 +14,17 @@ captions:
   max_gap_s: 0.35
   hold_s: 0.3
   center_y: 1380
+edit:
+  avg_shot_s: 3.0              # calmer, talking-head rhythm
+  min_shot_s: 1.5
+  max_shot_s: 5.0
+  zoom_share: 0.25
+  zoom_max: 1.1
+  crossfade_share: 0.25        # occasional soft crossfades
+  product_by_s: 4.0
+  hook_max_s: 3.0
+  rules:
+    - Feel like a real person filmed it; fewer, longer shots.
+    - When the product or its name is spoken, a product clip is on screen.
+    - Prefer close, personal shots over wide establishing shots.
+    - End on the product for the call to action.

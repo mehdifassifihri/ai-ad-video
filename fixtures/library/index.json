@@ -1,0 +1,124 @@
+{
+  "clips": [
+    {
+      "id": "product_shoes_on_grass_with_bottle",
+      "path": "../clips/product_shoes_on_grass_with_bottle.mp4",
+      "duration": 15.53,
+      "usable": [0.0, 15.5],
+      "product": true,
+      "tags": ["product", "hero", "shoes", "static", "outdoor", "grass", "clean"],
+      "description": "Hero product shot: a pair of light grey running shoes on fresh grass next to a water bottle, park trees blurred behind. Static camera, no logo visible.",
+      "notes": "Best clip for brand-name mentions and the final CTA."
+    },
+    {
+      "id": "treadmill_running_shoes_closeup",
+      "path": "../clips/treadmill_running_shoes_closeup.mp4",
+      "duration": 11.2,
+      "usable": [0.0, 11.2],
+      "product": true,
+      "tags": ["product", "shoes", "closeup", "running", "treadmill", "indoor", "gym", "feet"],
+      "description": "Close-up of feet in white running shoes jogging on a treadmill, knees to floor in frame.",
+      "notes": "Shows the shoe in motion: good for comfort, cushioning, 'featherlight', grip."
+    },
+    {
+      "id": "park_woman_tying_shoelaces",
+      "path": "../clips/park_woman_tying_shoelaces.mp4",
+      "duration": 8.63,
+      "usable": [0.0, 5.5],
+      "product": true,
+      "tags": ["product", "shoes", "lacing", "getting ready", "outdoor", "park", "woman"],
+      "description": "Low angle: a woman crouches on a park path and ties the laces of grey running shoes, benches and buildings behind.",
+      "notes": "After 5.5 s she stands up out of frame; do not use past 5.5 s."
+    },
+    {
+      "id": "track_tying_shoelaces_closeup",
+      "path": "../clips/track_tying_shoelaces_closeup.mp4",
+      "duration": 11.23,
+      "usable": [0.0, 5.5],
+      "product": true,
+      "tags": ["product", "shoes", "lacing", "closeup", "getting ready", "track", "woman"],
+      "description": "Close-up of hands tying a black running shoe on a red athletics track; the camera then tilts up to the runner's face.",
+      "notes": "Visible third-party logo on the shoe (Puma): avoid on brand-name mentions. Shoe-focused only up to 5.5 s."
+    },
+    {
+      "id": "city_woman_running_sidewalk",
+      "path": "../clips/city_woman_running_sidewalk.mp4",
+      "duration": 10.43,
+      "usable": [0.0, 10.4],
+      "product": false,
+      "tags": ["running", "city", "street", "woman", "energy", "tracking shot", "outdoor"],
+      "description": "Tracking shot of a woman in a red sports bra running along a city sidewalk past glass storefronts, moving away from camera.",
+      "notes": "Good for 'run', 'any road', urban energy."
+    },
+    {
+      "id": "track_runner_toward_camera_low_angle",
+      "path": "../clips/track_runner_toward_camera_low_angle.mp4",
+      "duration": 15.23,
+      "usable": [5.0, 15.2],
+      "product": false,
+      "tags": ["running", "track", "man", "low angle", "approach", "outdoor", "speed"],
+      "description": "Ground-level shot on a red running track: a man runs straight toward the camera, growing from tiny to full figure.",
+      "notes": "Before 5 s the runner is a speck; most impactful from 9 s on."
+    },
+    {
+      "id": "forest_trail_runner_from_behind",
+      "path": "../clips/forest_trail_runner_from_behind.mp4",
+      "duration": 5.07,
+      "usable": [0.0, 5.0],
+      "product": false,
+      "tags": ["running", "trail", "forest", "nature", "outdoor", "man", "adventure"],
+      "description": "A runner in orange shorts runs away from the camera down a leafy forest trail between bare trees.",
+      "notes": "Good for trail, grip, 'any road', freedom."
+    },
+    {
+      "id": "gym_lat_pulldown_woman",
+      "path": "../clips/gym_lat_pulldown_woman.mp4",
+      "duration": 16.37,
+      "usable": [0.0, 16.3],
+      "product": false,
+      "tags": ["gym", "strength", "woman", "workout", "indoor", "training"],
+      "description": "A woman in pink seen from behind doing lat pulldowns on a gym machine; her white sneakers are visible.",
+      "notes": "Steady, clean framing."
+    },
+    {
+      "id": "gym_cable_pushdown_man",
+      "path": "../clips/gym_cable_pushdown_man.mp4",
+      "duration": 12.0,
+      "usable": [0.0, 3.5],
+      "product": false,
+      "tags": ["gym", "strength", "man", "workout", "indoor", "intense"],
+      "description": "A muscular man in a lifting belt does cable tricep pushdowns in a dark gym with neon ceiling lights.",
+      "notes": "After 3.5 s the camera drifts past equipment; only use 0-3.5 s."
+    },
+    {
+      "id": "gym_cable_raise_woman",
+      "path": "../clips/gym_cable_raise_woman.mp4",
+      "duration": 3.67,
+      "usable": [0.0, 3.6],
+      "product": false,
+      "tags": ["gym", "strength", "woman", "workout", "indoor"],
+      "description": "A woman in purple shorts does one-arm cable lateral raises, seen from behind.",
+      "notes": "Visible third-party logo on clothing (Nike). Short clip."
+    },
+    {
+      "id": "studio_trx_lunge_woman",
+      "path": "../clips/studio_trx_lunge_woman.mp4",
+      "duration": 21.4,
+      "usable": [0.0, 21.4],
+      "product": false,
+      "tags": ["training", "lunge", "woman", "studio", "trx", "balance", "indoor", "recovery"],
+      "description": "Side view of a woman doing suspension-strap lunges with knee drives on a red track surface against a dark wall; sneakers visible.",
+      "notes": "Good for stability, training, 'fit'."
+    },
+    {
+      "id": "gym_wide_shot_woman_workout",
+      "path": "../clips/gym_wide_shot_woman_workout.mp4",
+      "duration": 24.83,
+      "usable": [0.0, 5.5],
+      "product": false,
+      "tags": ["gym", "wide shot", "woman", "workout", "indoor", "establishing"],
+      "description": "Wide shot of a bright, empty gym with mirrors and exercise balls; a woman warms up in the middle of the room.",
+      "notes": "Lower resolution (720x1280). After 5.5 s the camera moves to an elliptical; use 0-5.5 s."
+    }
+  ]
+}

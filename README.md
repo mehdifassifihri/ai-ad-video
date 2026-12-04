@@ -66,6 +66,31 @@ uv run python -m adforge.cli render fixtures/timelines/sample_full.json
 uv run python -m adforge.cli loudness runs/<id>/render.mp4     # -14 ±1 LUFS, <= -1 dBTP
 ```
 
+## Edit agent (Claude picks the shots)
+
+`adforge edit` gives Claude a voiceover's word timings, the clip library
+(`fixtures/library/index.json`) and the style profile's pacing rules. Claude answers with a shot
+list (each shot starts on a spoken word); the code checks it, builds `timeline.json` and renders.
+A rejected edit is retried once with the list of problems.
+
+Sign in to Claude once (either works):
+
+```
+brew install anthropics/tap/ant && ant auth login     # browser sign-in, no key to manage
+# or put ANTHROPIC_API_KEY=... in .env
+```
+
+```
+uv run python -m adforge.cli edit fixtures/voice/sample_vo.wav \
+    --transcript fixtures/transcripts/sample_vo.json --product "Stride One" --product shoes
+```
+
+The run folder gets `edit_decision.json` (every shot with Claude's reason), `llm/attempt_*.json`
+(raw answers + token usage), `timeline.json`, `assets/` (voiceover + used clips) and
+`render.mp4`. Re-rendering it needs no API call. Model and effort come from `.env`
+(`ADFORGE_LLM_MODEL`, default `claude-opus-5-5`; `ADFORGE_LLM_EFFORT`, default `medium`).
+One edit costs roughly $0.05–0.15. Tests never call the API (they use a fake client).
+
 ## Development
 
 ```

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 from pathlib import Path
 from typing import Annotated
 
@@ -12,6 +13,7 @@ from dotenv import load_dotenv
 from pydantic import ValidationError
 
 from adforge import __version__
+from adforge.models.library import DEFAULT_LIBRARY
 from adforge.models.profile import ProfileError, load_profile
 from adforge.models.timeline import Timeline, dump_timeline, load_timeline, timeline_json_schema
 from adforge.models.transcript import dump_transcript, load_transcript
@@ -26,7 +28,7 @@ app = typer.Typer(
     add_completion=False,
 )
 
-ENV_KEYS = ("ANTHROPIC_API_KEY", "ELEVENLABS_API_KEY", "ELEVENLABS_VOICE_ID")
+ENV_KEYS = ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "ELEVENLABS_API_KEY", "ELEVENLABS_VOICE_ID")
 LIBASS_HINT = (
     "brew tap homebrew-ffmpeg/ffmpeg && brew uninstall --ignore-dependencies ffmpeg && "
     "brew install homebrew-ffmpeg/ffmpeg/ffmpeg"
@@ -61,6 +63,11 @@ def doctor() -> None:
     for key in ENV_KEYS:
         status = "[set]    " if os.environ.get(key) else "[unset]  "
         typer.echo(f"{status} {key}")
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        ant = "found" if shutil.which("ant") else "not installed (brew install anthropics/tap/ant)"
+        typer.echo(
+            f"          Claude for `adforge edit`: set the key or run `ant auth login` (ant {ant})"
+        )
     if not ok:
         raise typer.Exit(code=1)
 
@@ -175,6 +182,67 @@ def loudness(
         typer.echo(f"  {problem}")
     if not report.passed:
         raise typer.Exit(code=1)
+
+
+@app.command()
+def edit(
+    source: Annotated[
+        Path, typer.Argument(exists=True, help="A run folder, or a voiceover audio file.")
+    ],
+    transcript: Annotated[
+        Path | None,
+        typer.Option(exists=True, dir_okay=False, help="Use this transcript (skips Whisper)."),
+    ] = None,
+    profile: Annotated[str, typer.Option(help="Style profile name.")] = "vo_broll",
+    product: Annotated[
+        list[str] | None,
+        typer.Option(help="Product term the agent must cover with a product clip (repeatable)."),
+    ] = None,
+    library: Annotated[
+        Path, typer.Option(exists=True, dir_okay=False, help="Clip library index.")
+    ] = DEFAULT_LIBRARY,
+    runs_dir: Annotated[Path, typer.Option(help="Where new run folders are created.")] = Path(
+        "runs"
+    ),
+    do_render: Annotated[bool, typer.Option("--render/--no-render", help="Render after.")] = True,
+) -> None:
+    """Edit agent: Claude picks the shots for a voiceover → timeline.json (+ render.mp4)."""
+    from adforge.editor.agent import EditError
+    from adforge.editor.run import RunSetupError, edit_run, prepare_run
+    from adforge.llm import LLMError
+    from adforge.llm.factory import get_llm_client
+    from adforge.models.library import LibraryError
+
+    try:
+        load_profile(profile)
+        llm = get_llm_client()
+        run_dir = prepare_run(source, transcript, runs_dir)
+        typer.echo(f"run: {run_dir}")
+        outcome = edit_run(run_dir, llm, profile, product or [], library, do_render)
+    except (ProfileError, RunSetupError, LibraryError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=2) from None
+    except EditError as exc:
+        typer.echo(f"The edit agent failed twice; see {run_dir / 'llm'}", err=True)
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=2) from None
+    except LLMError as exc:
+        typer.echo(f"LLM call failed: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+    except FFmpegError as exc:
+        typer.echo(f"FFmpeg failed: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+
+    attempts = outcome.result.attempts
+    typer.echo(f"edit: {len(attempts)} attempt(s), model {attempts[-1].model}")
+    for n, shot in enumerate(outcome.result.decision.shots):
+        word = outcome.result.timeline.tracks.video[n]
+        typer.echo(f"  {word.start:6.2f}s  {shot.clip_id:<38} {shot.why}")
+    for line in outcome.report.lines():
+        typer.echo(line)
+    typer.echo(f"{run_dir / 'timeline.json'}")
+    if outcome.render:
+        typer.echo(f"{outcome.render}")
 
 
 @app.command()

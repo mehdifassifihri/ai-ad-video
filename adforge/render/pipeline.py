@@ -55,7 +55,7 @@ def map_paths(data: dict[str, Any], fn: Callable[[str], str]) -> None:
             overlay["image"] = fn(overlay["image"])
 
 
-def _link_or_copy(src: Path, dst: Path) -> None:
+def link_or_copy(src: Path, dst: Path) -> None:
     try:
         os.link(src, dst)
     except OSError:
@@ -76,7 +76,7 @@ def bundle_assets(timeline: Timeline, src_dir: Path, run_dir: Path) -> Timeline:
             name = src.name
             if name in names.values():
                 name = f"{len(names):02d}_{name}"
-            _link_or_copy(src, assets_dir / name)
+            link_or_copy(src, assets_dir / name)
             names[src] = name
         return f"assets/{names[src]}"
 

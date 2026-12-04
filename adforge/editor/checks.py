@@ -1,0 +1,147 @@
+"""Post-checks on an edit. Each problem is a sentence the edit agent can act on in its retry."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from adforge.editor.assemble import shot_times, timeline_duration
+from adforge.editor.decision import CROSSFADE_S, EditDecision
+from adforge.models.library import ClipLibrary
+from adforge.models.profile import StyleProfile
+from adforge.models.transcript import Transcript
+
+LENGTH_TOLERANCE_S = 0.02
+LAST_SHOT_EXTRA_S = 1.0
+AVG_TOLERANCE = 0.30  # average shot length may be ±30 % from the profile target
+WINDOW_TOLERANCE_S = 0.05
+
+
+def _norm(token: str) -> str:
+    word = re.sub(r"[^a-z0-9]", "", token.lower())
+    return word[:-1] if len(word) > 3 and word.endswith("s") else word  # shoe ≈ shoes
+
+
+def product_mentions(transcript: Transcript, terms: list[str]) -> list[int]:
+    """Indices of transcript words where a product term starts (multi-word terms supported)."""
+    words = [_norm(w.word) for w in transcript.words]
+    hits: set[int] = set()
+    for term in terms:
+        tokens = [_norm(t) for t in term.split() if _norm(t)]
+        if not tokens:
+            continue
+        for i in range(len(words) - len(tokens) + 1):
+            if words[i : i + len(tokens)] == tokens:
+                hits.add(i)
+    return sorted(hits)
+
+
+def shot_at_word(decision: EditDecision, word_index: int) -> int:
+    """Index of the shot on screen when word `word_index` starts."""
+    return max(i for i, s in enumerate(decision.shots) if s.start_word <= word_index)
+
+
+@dataclass
+class EditContext:
+    transcript: Transcript
+    library: ClipLibrary
+    profile: StyleProfile
+    vo_duration: float
+    product_terms: list[str] = field(default_factory=list)
+
+
+def _structure_problems(decision: EditDecision, ctx: EditContext) -> list[str]:
+    problems: list[str] = []
+    n_words = len(ctx.transcript.words)
+    shots = decision.shots
+    if shots[0].start_word != 0:
+        problems.append(f"shot 0 must have start_word 0, got {shots[0].start_word}")
+    if shots[0].transition != "cut":
+        problems.append("shot 0 must use transition 'cut'")
+    for i, shot in enumerate(shots):
+        if shot.start_word >= n_words:
+            problems.append(
+                f"shot {i}: start_word {shot.start_word} does not exist "
+                f"(the transcript has words 0..{n_words - 1})"
+            )
+        if i and shot.start_word <= shots[i - 1].start_word:
+            problems.append(
+                f"shot {i}: start_word {shot.start_word} must be greater than the previous "
+                f"shot's ({shots[i - 1].start_word})"
+            )
+        if ctx.library.get(shot.clip_id) is None:
+            problems.append(f"shot {i}: unknown clip_id '{shot.clip_id}'")
+    return problems
+
+
+def check_edit(decision: EditDecision, ctx: EditContext) -> list[str]:
+    """Every hard rule from the prompt, checked. Empty list = the edit is acceptable."""
+    problems = _structure_problems(decision, ctx)
+    if problems:
+        return problems  # times can't be computed reliably yet
+
+    style = ctx.profile.edit
+    shots = decision.shots
+    duration = timeline_duration(ctx.vo_duration)
+    times = shot_times(decision, ctx.transcript, duration)
+    lengths = [end - start for start, end in times]
+
+    for i, (shot, (start, end), length) in enumerate(zip(shots, times, lengths, strict=True)):
+        clip = ctx.library.get(shot.clip_id)
+        assert clip is not None
+        word = ctx.transcript.words[shot.start_word].word
+        where = f"shot {i} ('{word}', {start:.2f}-{end:.2f} s, {length:.2f} s)"
+        is_last = i == len(shots) - 1
+        max_len = style.max_shot_s + (LAST_SHOT_EXTRA_S if is_last else 0.0)
+        if length < style.min_shot_s - LENGTH_TOLERANCE_S:
+            problems.append(f"{where} is shorter than the minimum {style.min_shot_s} s")
+        if length > max_len + LENGTH_TOLERANCE_S:
+            problems.append(f"{where} is longer than the maximum {max_len} s")
+
+        tail = CROSSFADE_S if not is_last and shots[i + 1].transition == "crossfade" else 0.0
+        lo, hi = clip.usable
+        needed_end = shot.in_point + length + tail
+        if shot.in_point < lo - WINDOW_TOLERANCE_S:
+            problems.append(
+                f"{where}: in_point {shot.in_point} is before {clip.id}'s usable start {lo} s"
+            )
+        if needed_end > hi + WINDOW_TOLERANCE_S:
+            problems.append(
+                f"{where}: needs {clip.id} up to {needed_end:.2f} s but it is only usable up to "
+                f"{hi} s (lower in_point to at most {max(lo, hi - length - tail):.2f})"
+            )
+        for name in ("zoom_from", "zoom_to"):
+            if getattr(shot, name) > style.zoom_max + 1e-6:
+                problems.append(f"{where}: {name} {getattr(shot, name)} exceeds {style.zoom_max}")
+        if i and shot.clip_id == shots[i - 1].clip_id:
+            problems.append(f"{where} repeats the previous shot's clip {shot.clip_id}")
+        if shot.transition == "crossfade" and style.crossfade_share == 0:
+            problems.append(f"{where}: profile '{ctx.profile.name}' allows hard cuts only")
+
+    avg = sum(lengths) / len(lengths)
+    target = style.avg_shot_s
+    if abs(avg - target) > AVG_TOLERANCE * target:
+        hint = "use more shots" if avg > target else "use fewer shots"
+        problems.append(
+            f"average shot length is {avg:.2f} s but the profile targets {target} s "
+            f"(±{AVG_TOLERANCE:.0%}): {hint} "
+            f"(about {round(duration / target)} for {duration:.1f} s)"
+        )
+
+    product_ids = ctx.library.product_ids
+    first_product = next(
+        (start for s, (start, _) in zip(shots, times, strict=True) if s.clip_id in product_ids),
+        None,
+    )
+    if first_product is None or first_product >= style.product_by_s:
+        problems.append(f"no product clip is on screen before {style.product_by_s} s")
+
+    for w in product_mentions(ctx.transcript, ctx.product_terms):
+        k = shot_at_word(decision, w)
+        if shots[k].clip_id not in product_ids:
+            word = ctx.transcript.words[w]
+            problems.append(
+                f"word {w} '{word.word}' ({word.start:.2f} s) mentions the product but shot {k} "
+                f"shows {shots[k].clip_id}, which is not a product clip"
+            )
+    return problems

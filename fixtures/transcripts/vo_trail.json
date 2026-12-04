@@ -1,0 +1,321 @@
+{
+  "language": "en",
+  "duration": 20.3604375,
+  "words": [
+    {
+      "word": "Every",
+      "start": 0.0,
+      "end": 0.18
+    },
+    {
+      "word": "morning",
+      "start": 0.18,
+      "end": 0.5
+    },
+    {
+      "word": "starts",
+      "start": 0.5,
+      "end": 0.88
+    },
+    {
+      "word": "the",
+      "start": 0.88,
+      "end": 1.16
+    },
+    {
+      "word": "same",
+      "start": 1.16,
+      "end": 1.4
+    },
+    {
+      "word": "way.",
+      "start": 1.4,
+      "end": 1.72
+    },
+    {
+      "word": "Lace",
+      "start": 2.12,
+      "end": 2.36
+    },
+    {
+      "word": "up,",
+      "start": 2.36,
+      "end": 2.58
+    },
+    {
+      "word": "step",
+      "start": 2.84,
+      "end": 3.06
+    },
+    {
+      "word": "out,",
+      "start": 3.06,
+      "end": 3.4
+    },
+    {
+      "word": "and",
+      "start": 3.72,
+      "end": 3.82
+    },
+    {
+      "word": "find",
+      "start": 3.82,
+      "end": 4.1
+    },
+    {
+      "word": "a",
+      "start": 4.1,
+      "end": 4.3
+    },
+    {
+      "word": "new",
+      "start": 4.3,
+      "end": 4.4
+    },
+    {
+      "word": "path.",
+      "start": 4.4,
+      "end": 4.76
+    },
+    {
+      "word": "Through",
+      "start": 5.12,
+      "end": 5.3
+    },
+    {
+      "word": "the",
+      "start": 5.3,
+      "end": 5.48
+    },
+    {
+      "word": "city,",
+      "start": 5.48,
+      "end": 5.72
+    },
+    {
+      "word": "into",
+      "start": 6.04,
+      "end": 6.22
+    },
+    {
+      "word": "the",
+      "start": 6.22,
+      "end": 6.4
+    },
+    {
+      "word": "forest,",
+      "start": 6.4,
+      "end": 6.86
+    },
+    {
+      "word": "over",
+      "start": 7.18,
+      "end": 7.36
+    },
+    {
+      "word": "roots",
+      "start": 7.36,
+      "end": 7.62
+    },
+    {
+      "word": "and",
+      "start": 7.62,
+      "end": 7.8
+    },
+    {
+      "word": "rocks.",
+      "start": 7.8,
+      "end": 8.14
+    },
+    {
+      "word": "For",
+      "start": 8.56,
+      "end": 8.7
+    },
+    {
+      "word": "years,",
+      "start": 8.7,
+      "end": 9.0
+    },
+    {
+      "word": "my",
+      "start": 9.4,
+      "end": 9.56
+    },
+    {
+      "word": "shoes",
+      "start": 9.56,
+      "end": 9.8
+    },
+    {
+      "word": "slowed",
+      "start": 9.8,
+      "end": 10.1
+    },
+    {
+      "word": "me",
+      "start": 10.1,
+      "end": 10.3
+    },
+    {
+      "word": "down.",
+      "start": 10.3,
+      "end": 10.6
+    },
+    {
+      "word": "Then",
+      "start": 10.96,
+      "end": 11.1
+    },
+    {
+      "word": "I",
+      "start": 11.1,
+      "end": 11.3
+    },
+    {
+      "word": "found",
+      "start": 11.3,
+      "end": 11.58
+    },
+    {
+      "word": "the",
+      "start": 11.58,
+      "end": 11.74
+    },
+    {
+      "word": "Stride",
+      "start": 11.74,
+      "end": 12.1
+    },
+    {
+      "word": "One.",
+      "start": 12.1,
+      "end": 12.36
+    },
+    {
+      "word": "Light",
+      "start": 12.68,
+      "end": 12.92
+    },
+    {
+      "word": "enough",
+      "start": 12.92,
+      "end": 13.2
+    },
+    {
+      "word": "to",
+      "start": 13.2,
+      "end": 13.38
+    },
+    {
+      "word": "forget",
+      "start": 13.38,
+      "end": 13.6
+    },
+    {
+      "word": "you",
+      "start": 13.6,
+      "end": 13.88
+    },
+    {
+      "word": "are",
+      "start": 13.88,
+      "end": 14.02
+    },
+    {
+      "word": "wearing",
+      "start": 14.02,
+      "end": 14.3
+    },
+    {
+      "word": "them.",
+      "start": 14.3,
+      "end": 14.62
+    },
+    {
+      "word": "Tough",
+      "start": 14.94,
+      "end": 15.12
+    },
+    {
+      "word": "enough",
+      "start": 15.12,
+      "end": 15.38
+    },
+    {
+      "word": "for",
+      "start": 15.38,
+      "end": 15.66
+    },
+    {
+      "word": "any",
+      "start": 15.66,
+      "end": 15.84
+    },
+    {
+      "word": "trail.",
+      "start": 15.84,
+      "end": 16.2
+    },
+    {
+      "word": "Your",
+      "start": 16.6,
+      "end": 16.72
+    },
+    {
+      "word": "next",
+      "start": 16.72,
+      "end": 17.0
+    },
+    {
+      "word": "run",
+      "start": 17.0,
+      "end": 17.28
+    },
+    {
+      "word": "starts",
+      "start": 17.28,
+      "end": 17.58
+    },
+    {
+      "word": "here.",
+      "start": 17.58,
+      "end": 17.98
+    },
+    {
+      "word": "Tap",
+      "start": 18.36,
+      "end": 18.52
+    },
+    {
+      "word": "the",
+      "start": 18.52,
+      "end": 18.7
+    },
+    {
+      "word": "link",
+      "start": 18.7,
+      "end": 18.94
+    },
+    {
+      "word": "and",
+      "start": 18.94,
+      "end": 19.1
+    },
+    {
+      "word": "get",
+      "start": 19.1,
+      "end": 19.28
+    },
+    {
+      "word": "yours",
+      "start": 19.28,
+      "end": 19.58
+    },
+    {
+      "word": "today.",
+      "start": 19.58,
+      "end": 19.88
+    }
+  ]
+}

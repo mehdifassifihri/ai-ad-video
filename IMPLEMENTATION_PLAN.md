@@ -58,12 +58,13 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 ---
 
 ## M4 — Edit agent (Claude writes the timeline)
-- [ ] `LLMClient` interface + Anthropic implementation + fake implementation for tests
-- [ ] `profiles/vo_broll.yaml` and `profiles/ai_ugc.yaml`: pacing (avg shot length, min/max), zoom frequency, caption style, hook length, rules like "show product before 3 s"
-- [ ] `prompts/edit_agent.md`: inputs = transcript with word timings, available clips with tags/descriptions, style profile, correction rules (empty for now). Output = Timeline JSON only
-- [ ] Match b-roll to spoken words (e.g. word "shoe" → product clip starts at that word)
-- [ ] Validate with pydantic; on failure retry once with the error; post-checks: no gaps, no overlaps, duration = VO duration, all sources exist
-- [ ] CLI: `adforge edit <run_dir>` → writes `timeline.json`, then render
+- [x] `LLMClient` interface + Anthropic implementation + fake implementation for tests
+- [x] `profiles/vo_broll.yaml` and `profiles/ai_ugc.yaml`: pacing (avg shot length, min/max), zoom frequency, caption style, hook length, rules like "show product before 3 s"
+- [x] Clip library `fixtures/library/index.json` (descriptions, tags, usable window, product flag) — moved up from M6
+- [x] `prompts/edit_agent.md`: inputs = transcript with word timings, available clips with tags/descriptions, style profile, correction rules (empty for now). Output = Timeline JSON only
+- [x] Match b-roll to spoken words (e.g. word "shoe" → product clip starts at that word)
+- [x] Validate with pydantic; on failure retry once with the error; post-checks: no gaps, no overlaps, duration = VO duration, all sources exist
+- [x] CLI: `adforge edit <run_dir>` → writes `timeline.json`, then render
 
 **Gate:** 3 different test VOs → 3 valid timelines that render · cuts follow the profile's pacing (measure average shot length) · product clip appears when the product is mentioned.
 
@@ -81,7 +82,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 
 ## M6 — Assets + end-to-end run ⭐ (demo-ready)
 - [ ] `VoiceProvider` → ElevenLabs implementation (body and each hook generated separately) + fake provider
-- [ ] `VideoProvider` → local library implementation: `fixtures/library/index.json` with tags/descriptions per clip; pick clips per shot by tag match (simple scoring; embeddings later)
+- [ ] `VideoProvider` → local library implementation over `fixtures/library/index.json` (built in M4); pick clips per shot by tag match (simple scoring; embeddings later)
 - [ ] `MusicProvider` → local library by mood tag
 - [ ] **Hook engine:** render the body once; render each hook as its own short segment; concat hook + body → 5 variants
 - [ ] CLI: `adforge run <brief.json>` → full pipeline → `runs/<id>/variants/hook_1..5.mp4`
