@@ -45,6 +45,27 @@ uv run python -m adforge.cli render fixtures/timelines/sample_captioned.json
 
 Every step writes a plain JSON file, so a misheard word can be fixed by hand before rendering.
 
+## Audio mix
+
+A timeline's `audio` track mixes the voiceover, music and sound effects:
+
+```json
+"audio": {
+  "voiceover": "../voice/sample_vo.wav",
+  "music": "../music/placeholder_upbeat.m4a",
+  "music_volume_db": -8,      "music_ducking_db": -12,
+  "sfx": [{"path": "../sfx/whoosh.wav", "at": 3.25, "volume_db": -4}]
+}
+```
+
+The music dips by `music_ducking_db` wherever the voiceover speaks (found with `silencedetect`),
+and the final mix is normalized to -14 LUFS / -1.5 dBTP with two-pass `loudnorm`.
+
+```
+uv run python -m adforge.cli render fixtures/timelines/sample_full.json
+uv run python -m adforge.cli loudness runs/<id>/render.mp4     # -14 ±1 LUFS, <= -1 dBTP
+```
+
 ## Development
 
 ```

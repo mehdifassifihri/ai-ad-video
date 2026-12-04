@@ -79,3 +79,9 @@ def test_json_schema_exports() -> None:
     schema = timeline_json_schema()
     assert schema["title"] == "Timeline"
     assert "VideoSegment" in schema["$defs"]
+
+
+def test_sfx_past_the_end_is_rejected() -> None:
+    data = _timeline(_seg(0, 6), duration=6.0)
+    data["tracks"]["audio"] = {"sfx": [{"path": "pop.wav", "at": 6.5}]}
+    assert "sfx[0]: at 6.50 s is past the end" in _error(data)

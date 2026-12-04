@@ -76,12 +76,15 @@ class CaptionWord(_Strict):
 class SfxCue(_Strict):
     path: str
     at: float = Field(ge=0.0)
+    volume_db: float = Field(default=0.0, ge=-40.0, le=12.0)
 
 
 class AudioTrack(_Strict):
     voiceover: str | None = None
     music: str | None = None
-    music_ducking_db: float = -12.0
+    music_volume_db: float = Field(default=-8.0, ge=-40.0, le=6.0)  # level before ducking
+    music_ducking_db: float = Field(default=-12.0, ge=-40.0, le=0.0)  # extra drop under speech
+    music_in_point: float = Field(default=0.0, ge=0.0)
     sfx: list[SfxCue] = Field(default_factory=list)
 
 
@@ -133,6 +136,12 @@ class Timeline(_Strict):
             )
         if segments[0].transition.type != "cut":
             raise ValueError("tracks.video[0]: the first segment cannot have a crossfade")
+        for i, cue in enumerate(self.tracks.audio.sfx):
+            if cue.at >= self.duration:
+                raise ValueError(
+                    f"tracks.audio.sfx[{i}]: at {cue.at:.2f} s is past the end "
+                    f"({self.duration:.2f} s)"
+                )
         return self
 
 

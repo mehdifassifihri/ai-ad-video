@@ -6,9 +6,14 @@ Test media used by tests and hand-written timelines. **Add these yourself** (fre
 |---------------|---------------------------------------------------------------------------------------|
 | `clips/`      | 5–10 vertical stock clips from [Pexels](https://www.pexels.com/videos/) — **1080×1920**, 5–15 s each. Name them by content, e.g. `running_shoe_closeup.mp4`, `runner_park.mp4`, `shoe_lacing.mp4`. Include at least one clear "product" shot. |
 | `music/`      | 1 royalty-free track (Pixabay Music / YouTube Audio Library), `.mp3` or `.wav`, ≥ 60 s. |
+| `sfx/`        | Short sound effects (`whoosh.wav`, `pop.wav`).                                          |
 | `voice/`      | 1 short test voiceover, 15–30 s, `.wav` or `.mp3` (record yourself or any TTS once).   |
 | `timelines/`  | Hand-written timeline JSONs (from M1).                                                  |
 | `briefs/`     | Sample briefs (from M5).                                                                |
+
+`music/placeholder_upbeat.m4a` and `sfx/*.wav` are synthetic placeholders made by
+`uv run python fixtures/generate_placeholder_audio.py`. Swap in real files any time
+(timelines only reference the paths).
 
 Keep total size small (prefer Pexels "HD" downloads, trim long clips).
 

@@ -12,7 +12,7 @@ from typing import Any
 
 from adforge.models.profile import ProfileError, load_profile
 from adforge.models.timeline import Timeline, dump_timeline, load_timeline
-from adforge.render.audio import SAMPLE_RATE, audio_filter, audio_inputs
+from adforge.render.audio import SAMPLE_RATE, render_audio
 from adforge.render.captions import check_safe_zone, write_ass
 from adforge.render.video import (
     BITEXACT_FLAGS,
@@ -107,21 +107,18 @@ def render_timeline(
         render_segment(p, work / f"seg_{p.index:02d}.mp4", timeline, log_path) for p in plans
     ]
 
-    voiceover = timeline.tracks.audio.voiceover
-    vo_path = resolve_path(voiceover, base_dir) if voiceover else None
+    audio_wav = render_audio(timeline, base_dir, work, log_path)
     video_graph, vout = assemble_filter(plans, fps)
     if timeline.tracks.captions:
         video_graph += ";" + _prepare_captions(timeline, out.parent, vout, log_path)
         vout = "[vcap]"
-    audio_graph, aout = audio_filter(len(seg_files), timeline.duration)
 
     args: list[str] = []
-    for f in seg_files:
+    for f in [*seg_files, audio_wav]:
         args += ["-i", str(f)]
-    args += audio_inputs(vo_path, timeline.duration)
     args += [
-        "-filter_complex", f"{video_graph};{audio_graph}",
-        "-map", vout, "-map", aout,
+        "-filter_complex", video_graph,
+        "-map", vout, "-map", f"{len(seg_files)}:a",
         "-frames:v", str(round(timeline.duration * fps)),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", FINAL_CRF,
         "-pix_fmt", "yuv420p", "-r", str(fps),
@@ -157,14 +154,8 @@ def _prepare_captions(timeline: Timeline, out_dir: Path, vin: str, log_path: Pat
 
 def _note_unrendered_tracks(timeline: Timeline, log_path: Path | None) -> None:
     tracks = timeline.tracks
-    pending = {
-        "music (M3)": tracks.audio.music is not None,
-        "sfx (M3)": bool(tracks.audio.sfx),
-        "overlays": bool(tracks.overlays),
-    }
-    for name, present in pending.items():
-        if present:
-            append_run_log(log_path, f"note: {name} present in timeline but not rendered yet")
+    if tracks.overlays:
+        append_run_log(log_path, "note: overlays present in timeline but not rendered yet")
 
 
 def render_timeline_file(

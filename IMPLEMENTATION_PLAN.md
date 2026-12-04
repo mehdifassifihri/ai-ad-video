@@ -48,10 +48,10 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 ---
 
 ## M3 — Audio mix
-- [ ] `render/audio.py`: voiceover + music; music ducked under voice with `sidechaincompress` (or volume automation from transcript timings)
-- [ ] SFX at given timestamps (`adelay` + `amix`)
-- [ ] Final loudness to −14 LUFS with two-pass `loudnorm`
-- [ ] `qa/loudness.py`: measure integrated LUFS with pyloudnorm (reused in M7)
+- [x] `render/audio.py`: voiceover + music; music ducked under voice with `sidechaincompress` (or volume automation from transcript timings)
+- [x] SFX at given timestamps (`adelay` + `amix`)
+- [x] Final loudness to −14 LUFS with two-pass `loudnorm`
+- [x] `qa/loudness.py`: measure integrated LUFS with pyloudnorm (reused in M7)
 
 **Gate:** measured loudness −14 ±1 LUFS · voice clearly above music when speaking · no clipping (true peak ≤ −1 dBTP).
 

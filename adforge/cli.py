@@ -160,6 +160,24 @@ def caption(
 
 
 @app.command()
+def loudness(
+    media: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Audio/video file.")],
+) -> None:
+    """Measure integrated loudness and true peak (target -14 ±1 LUFS, <= -1 dBTP)."""
+    from adforge.qa.loudness import measure_loudness
+
+    report = measure_loudness(media)
+    verdict = "[ok]" if report.passed else "[fail]"
+    typer.echo(
+        f"{report.integrated_lufs:.1f} LUFS, true peak {report.true_peak_dbtp:.1f} dBTP  {verdict}"
+    )
+    for problem in report.problems():
+        typer.echo(f"  {problem}")
+    if not report.passed:
+        raise typer.Exit(code=1)
+
+
+@app.command()
 def schema() -> None:
     """Print the Timeline JSON schema."""
     typer.echo(json.dumps(timeline_json_schema(), indent=2))

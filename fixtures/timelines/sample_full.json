@@ -1,0 +1,321 @@
+{
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "duration": 13.5,
+  "tracks": {
+    "video": [
+      {
+        "start": 0.0,
+        "end": 3.5,
+        "source": "../clips/product_shoes_on_grass_with_bottle.mp4",
+        "in_point": 2.0,
+        "zoom_from": 1.0,
+        "zoom_to": 1.15,
+        "transition": {
+          "type": "cut",
+          "duration": 0.0
+        }
+      },
+      {
+        "start": 3.5,
+        "end": 7.0,
+        "source": "../clips/track_tying_shoelaces_closeup.mp4",
+        "in_point": 1.0,
+        "zoom_from": 1.0,
+        "zoom_to": 1.0,
+        "transition": {
+          "type": "cut",
+          "duration": 0.0
+        }
+      },
+      {
+        "start": 7.0,
+        "end": 11.0,
+        "source": "../clips/city_woman_running_sidewalk.mp4",
+        "in_point": 0.5,
+        "zoom_from": 1.0,
+        "zoom_to": 1.0,
+        "transition": {
+          "type": "crossfade",
+          "duration": 0.5
+        }
+      },
+      {
+        "start": 11.0,
+        "end": 13.5,
+        "source": "../clips/track_runner_toward_camera_low_angle.mp4",
+        "in_point": 9.0,
+        "zoom_from": 1.0,
+        "zoom_to": 1.0,
+        "transition": {
+          "type": "cut",
+          "duration": 0.0
+        }
+      }
+    ],
+    "captions": [
+      {
+        "word": "Your",
+        "start": 0.0,
+        "end": 0.12,
+        "style": "vo_broll"
+      },
+      {
+        "word": "old",
+        "start": 0.12,
+        "end": 0.44,
+        "style": "vo_broll"
+      },
+      {
+        "word": "running",
+        "start": 0.44,
+        "end": 0.72,
+        "style": "vo_broll"
+      },
+      {
+        "word": "shoes",
+        "start": 0.72,
+        "end": 1.0,
+        "style": "vo_broll"
+      },
+      {
+        "word": "are",
+        "start": 1.0,
+        "end": 1.22,
+        "style": "vo_broll"
+      },
+      {
+        "word": "holding",
+        "start": 1.22,
+        "end": 1.54,
+        "style": "vo_broll"
+      },
+      {
+        "word": "you",
+        "start": 1.54,
+        "end": 1.76,
+        "style": "vo_broll"
+      },
+      {
+        "word": "back.",
+        "start": 1.76,
+        "end": 2.06,
+        "style": "vo_broll"
+      },
+      {
+        "word": "Meet",
+        "start": 2.4,
+        "end": 2.56,
+        "style": "vo_broll"
+      },
+      {
+        "word": "the",
+        "start": 2.56,
+        "end": 2.76,
+        "style": "vo_broll"
+      },
+      {
+        "word": "Stride",
+        "start": 2.76,
+        "end": 3.12,
+        "style": "vo_broll"
+      },
+      {
+        "word": "one.",
+        "start": 3.12,
+        "end": 3.36,
+        "style": "vo_broll"
+      },
+      {
+        "word": "Featherlight",
+        "start": 3.8,
+        "end": 4.32,
+        "style": "vo_broll"
+      },
+      {
+        "word": "foam,",
+        "start": 4.32,
+        "end": 4.66,
+        "style": "vo_broll"
+      },
+      {
+        "word": "a",
+        "start": 5.02,
+        "end": 5.12,
+        "style": "vo_broll"
+      },
+      {
+        "word": "grip",
+        "start": 5.12,
+        "end": 5.28,
+        "style": "vo_broll"
+      },
+      {
+        "word": "that",
+        "start": 5.28,
+        "end": 5.5,
+        "style": "vo_broll"
+      },
+      {
+        "word": "holds",
+        "start": 5.5,
+        "end": 5.76,
+        "style": "vo_broll"
+      },
+      {
+        "word": "on",
+        "start": 5.76,
+        "end": 6.0,
+        "style": "vo_broll"
+      },
+      {
+        "word": "any",
+        "start": 6.0,
+        "end": 6.18,
+        "style": "vo_broll"
+      },
+      {
+        "word": "road,",
+        "start": 6.18,
+        "end": 6.5,
+        "style": "vo_broll"
+      },
+      {
+        "word": "and",
+        "start": 6.78,
+        "end": 6.9,
+        "style": "vo_broll"
+      },
+      {
+        "word": "a",
+        "start": 6.9,
+        "end": 7.0,
+        "style": "vo_broll"
+      },
+      {
+        "word": "fit",
+        "start": 7.0,
+        "end": 7.18,
+        "style": "vo_broll"
+      },
+      {
+        "word": "that",
+        "start": 7.18,
+        "end": 7.38,
+        "style": "vo_broll"
+      },
+      {
+        "word": "feels",
+        "start": 7.38,
+        "end": 7.66,
+        "style": "vo_broll"
+      },
+      {
+        "word": "custom",
+        "start": 7.66,
+        "end": 8.06,
+        "style": "vo_broll"
+      },
+      {
+        "word": "made.",
+        "start": 8.06,
+        "end": 8.42,
+        "style": "vo_broll"
+      },
+      {
+        "word": "Run",
+        "start": 8.76,
+        "end": 8.94,
+        "style": "vo_broll"
+      },
+      {
+        "word": "longer,",
+        "start": 8.94,
+        "end": 9.32,
+        "style": "vo_broll"
+      },
+      {
+        "word": "recover",
+        "start": 9.68,
+        "end": 10.0,
+        "style": "vo_broll"
+      },
+      {
+        "word": "faster.",
+        "start": 10.0,
+        "end": 10.54,
+        "style": "vo_broll"
+      },
+      {
+        "word": "Tap",
+        "start": 10.9,
+        "end": 11.1,
+        "style": "vo_broll"
+      },
+      {
+        "word": "the",
+        "start": 11.1,
+        "end": 11.3,
+        "style": "vo_broll"
+      },
+      {
+        "word": "link",
+        "start": 11.3,
+        "end": 11.54,
+        "style": "vo_broll"
+      },
+      {
+        "word": "and",
+        "start": 11.54,
+        "end": 11.7,
+        "style": "vo_broll"
+      },
+      {
+        "word": "get",
+        "start": 11.7,
+        "end": 11.88,
+        "style": "vo_broll"
+      },
+      {
+        "word": "yours",
+        "start": 11.88,
+        "end": 12.14,
+        "style": "vo_broll"
+      },
+      {
+        "word": "today.",
+        "start": 12.14,
+        "end": 12.44,
+        "style": "vo_broll"
+      }
+    ],
+    "audio": {
+      "voiceover": "../voice/sample_vo.wav",
+      "music": "../music/placeholder_upbeat.m4a",
+      "music_ducking_db": -12.0,
+      "sfx": [
+        {
+          "path": "../sfx/whoosh.wav",
+          "at": 3.25,
+          "volume_db": -4.0
+        },
+        {
+          "path": "../sfx/whoosh.wav",
+          "at": 10.75,
+          "volume_db": -4.0
+        },
+        {
+          "path": "../sfx/pop.wav",
+          "at": 12.14,
+          "volume_db": -2.0
+        }
+      ],
+      "music_volume_db": -8.0,
+      "music_in_point": 0.0
+    },
+    "overlays": []
+  }
+}
