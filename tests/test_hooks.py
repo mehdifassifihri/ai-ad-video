@@ -11,6 +11,7 @@ from adforge.models.profile import load_profile
 from adforge.models.timeline import Timeline
 from adforge.pipeline.hooks import (
     build_variant,
+    free_in_point,
     hook_segments,
     join_voiceover,
     rank_hook_clips,
@@ -45,14 +46,15 @@ def test_short_hook_one_shot_long_hook_two(tmp_path: Path) -> None:
     hook = Hook(angle="pattern_break", text="Stop running in bricks.")
     t = FakeVoice().synthesize(hook.text, tmp_path / "h.wav")
     ranked = rank_hook_clips(hook, library, set())
-    one = hook_segments(hook, t, snap(t.duration), ranked, PROFILE)
+    one, _ = hook_segments(hook, t, snap(t.duration), ranked, PROFILE)
     assert len(one) == 1 and one[0]["zoom_to"] == 1.15
 
     long_hook = Hook(angle="bold_claim", text="These are honestly the lightest running shoes ever")
     lt = FakeVoice().synthesize(long_hook.text, tmp_path / "l.wav")  # 3.4 s > max 3.0
-    two = hook_segments(long_hook, lt, snap(lt.duration), ranked, PROFILE)
+    two, ids = hook_segments(long_hook, lt, snap(lt.duration), ranked, PROFILE)
     assert len(two) == 2 and two[0]["source"] != two[1]["source"]
     assert two[1]["end"] == snap(lt.duration) and two[0]["end"] == two[1]["start"]
+    assert ids == [ranked[0].id, ranked[1].id]
     clip = library.get(ranked[0].id)
     assert clip.usable[0] <= two[0]["in_point"] <= clip.usable[1] - two[0]["end"]
 
@@ -80,3 +82,22 @@ def test_join_voiceover_lengths(tmp_path: Path) -> None:
     join_voiceover(hook, body, 1.5, out)
     assert float(probe(out)["format"]["duration"]) == pytest.approx(3.7, abs=0.01)
     assert soundfile.info(out).samplerate == 48000
+
+
+def test_free_in_point_skips_footage_the_body_uses() -> None:
+    clip = load_library().get("forest_trail_runner_from_behind")  # usable 0-5 s
+    assert free_in_point(clip, 2.0, []) == 1.5  # middle
+    assert free_in_point(clip, 2.0, [(0.4, 2.13)]) == 2.13  # right after the body's window
+    assert free_in_point(clip, 2.0, [(0.0, 1.5), (3.2, 5.0)]) is None  # no 2 s gap left
+
+
+def test_hook_takes_the_next_clip_when_its_first_choice_is_used_up(tmp_path: Path) -> None:
+    library = load_library()
+    hook = Hook(angle="curiosity", text="What happens on a forest trail?")
+    t = FakeVoice().synthesize(hook.text, tmp_path / "h.wav")
+    ranked = rank_hook_clips(hook, library, set())
+    used = {"forest_trail_runner_from_behind": [(0.0, 5.0)]}
+    segs, ids = hook_segments(hook, t, snap(t.duration), ranked, PROFILE, used=used)
+    assert ids[0] != "forest_trail_runner_from_behind"
+    clip = library.get(ids[0])
+    assert used.get(clip.id) is None or segs[0]["in_point"] >= 5.0

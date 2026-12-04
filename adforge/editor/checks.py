@@ -11,6 +11,7 @@ from adforge.models.library import ClipLibrary
 from adforge.models.profile import StyleProfile
 from adforge.models.transcript import Transcript
 
+REUSE_OVERLAP_S = 0.5  # same as the QA repeated_footage check
 LENGTH_TOLERANCE_S = 0.02
 LAST_SHOT_EXTRA_S = 1.0
 AVG_TOLERANCE = 0.30  # average shot length may be ±30 % from the profile target
@@ -117,6 +118,19 @@ def check_edit(decision: EditDecision, ctx: EditContext) -> list[str]:
             problems.append(f"{where} repeats the previous shot's clip {shot.clip_id}")
         if shot.transition == "crossfade" and style.crossfade_share == 0:
             problems.append(f"{where}: profile '{ctx.profile.name}' allows hard cuts only")
+
+    windows: dict[str, list[tuple[int, float, float]]] = {}
+    for i, (shot, length) in enumerate(zip(shots, lengths, strict=True)):
+        a0, a1 = shot.in_point, shot.in_point + length
+        for j, b0, b1 in windows.get(shot.clip_id, []):
+            overlap = min(a1, b1) - max(a0, b0)
+            if overlap >= REUSE_OVERLAP_S:
+                problems.append(
+                    f"shot {i} shows {shot.clip_id} seconds {max(a0, b0):.1f}-{min(a1, b1):.1f} "
+                    f"again (already in shot {j}): reuse a clip only with different footage "
+                    f"(a different in_point)"
+                )
+        windows.setdefault(shot.clip_id, []).append((i, a0, a1))
 
     avg = sum(lengths) / len(lengths)
     target = style.avg_shot_s

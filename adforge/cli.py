@@ -6,7 +6,7 @@ import json
 import os
 import shutil
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 from dotenv import load_dotenv
@@ -21,6 +21,10 @@ from adforge.render.captions import captions_from_transcript
 from adforge.render.pipeline import map_paths, render_timeline_file
 from adforge.render.video import SourceError, resolve_path
 from adforge.utils.ffmpeg import FFmpegError, find_binary, has_filter, probe
+
+if TYPE_CHECKING:
+    from adforge.models.qa import QAReport
+    from adforge.transcribe.whisper import WhisperTranscriber
 
 app = typer.Typer(
     help="Agentic Ad Editor: brief → timeline JSON → rendered 9:16 ad.",
@@ -293,6 +297,56 @@ def plan(
     typer.echo(f"\n{outcome.run_dir / 'plan.json'}")
 
 
+def _qa_transcriber() -> WhisperTranscriber:
+    from adforge.transcribe.whisper import WhisperTranscriber  # heavy: load only when used
+
+    return WhisperTranscriber(language="en")
+
+
+def _qa_summary(report: QAReport) -> str:
+    failed = ", ".join(report.failed_checks())
+    fixes = f"; fixed: {'; '.join(report.fixes)}" if report.fixes else ""
+    return f"{report.status}" + (f" (failed: {failed})" if failed else "") + fixes
+
+
+@app.command()
+def qa(
+    video: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Rendered ad.")],
+    timeline: Annotated[
+        Path | None,
+        typer.Option(
+            exists=True, dir_okay=False, help="Its timeline (enables caption/repeat checks)."
+        ),
+    ] = None,
+    fix: Annotated[bool, typer.Option(help="Auto-fix loudness in place, then re-check.")] = False,
+    out: Annotated[Path | None, typer.Option(help="Write the QA report JSON here.")] = None,
+) -> None:
+    """Check a rendered ad: loudness, duration, format, captions, safe zone, repeated footage."""
+    from adforge.models.qa import dump_report
+    from adforge.qa.fix import qa_with_fixes
+    from adforge.qa.run import run_qa
+
+    tl = load_timeline(timeline) if timeline else None
+    base = timeline.resolve().parent if timeline else None
+    transcriber = _qa_transcriber() if tl and tl.tracks.captions else None
+    try:
+        if fix:
+            report = qa_with_fixes(video, tl, base, transcriber)
+        else:
+            report = run_qa(video, tl, base, transcriber)
+    except FFmpegError as exc:
+        typer.echo(f"FFmpeg failed: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+    for item in report.items:
+        mark = "skip" if item.skipped else ("ok" if item.passed else "FAIL")
+        typer.echo(f"  [{mark:>4}] {item.check:<18} {item.detail}")
+    if out:
+        dump_report(report, out)
+    typer.echo(f"QA: {_qa_summary(report)}")
+    if not report.passed:
+        raise typer.Exit(code=1)
+
+
 def _parse_variants(value: str | None) -> list[int] | None:
     if not value:
         return None
@@ -335,6 +389,7 @@ def run(
             video=LocalLibraryVideoProvider(load_library(library)),
             music=LocalMusicProvider(),
             render_variants=only,
+            transcriber=_qa_transcriber(),
         )  # fmt: skip
     except ValidationError as exc:
         typer.echo(f"Invalid brief: {brief}", err=True)
@@ -362,6 +417,10 @@ def run(
         out = v.render or "(not rendered)"
         typer.echo(f"  hook {v.index} [{v.angle}] {v.duration:5.2f} s  {v.hook}")
         typer.echo(f"         {out}")
+        if v.qa is not None:
+            typer.echo(f"         QA: {_qa_summary(v.qa)}")
+    if outcome.variants and any(v.qa for v in outcome.variants):
+        typer.echo(f"\nQA: {outcome.qa.status}  ({outcome.run_dir / 'qa_report.json'})")
 
 
 @app.command()
@@ -373,7 +432,7 @@ def rerender(
     from adforge.pipeline.run import rerender_run
 
     try:
-        outs = rerender_run(run_dir, _parse_variants(variants))
+        outs, qa = rerender_run(run_dir, _parse_variants(variants), _qa_transcriber())
     except FileNotFoundError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(code=2) from None
@@ -384,7 +443,8 @@ def rerender(
         typer.echo(f"FFmpeg failed: {exc}", err=True)
         raise typer.Exit(code=1) from None
     for out in outs:
-        typer.echo(str(out))
+        typer.echo(f"{out}\n  QA: {_qa_summary(qa.variants[out.stem])}")
+    typer.echo(f"QA: {qa.status}  ({run_dir / 'qa_report.json'})")
 
 
 @app.command()

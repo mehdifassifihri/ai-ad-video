@@ -20,12 +20,16 @@ class WhisperTranscriber:
         self.device = device
         self.compute_type = compute_type
         self.language = language
+        self._model = None  # loaded on first use, then reused (QA transcribes 5 ads per run)
 
     def transcribe(self, audio: Path) -> Transcript:
-        from faster_whisper import WhisperModel  # heavy import: only when actually used
+        if self._model is None:
+            from faster_whisper import WhisperModel  # heavy import: only when actually used
 
-        model = WhisperModel(self.model_name, device=self.device, compute_type=self.compute_type)
-        segments, info = model.transcribe(
+            self._model = WhisperModel(
+                self.model_name, device=self.device, compute_type=self.compute_type
+            )
+        segments, info = self._model.transcribe(
             str(audio), word_timestamps=True, language=self.language, beam_size=5
         )
         raw = [(w.word, w.start, w.end) for seg in segments for w in (seg.words or [])]

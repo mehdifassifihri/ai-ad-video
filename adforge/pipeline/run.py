@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -19,12 +20,22 @@ from adforge.models.brief import Brief
 from adforge.models.library import Clip, ClipLibrary
 from adforge.models.plan import dump_plan
 from adforge.models.profile import load_profile
-from adforge.models.timeline import dump_timeline, load_timeline
+from adforge.models.qa import QAReport, RunQAReport, dump_report
+from adforge.models.timeline import Timeline, dump_timeline, load_timeline
 from adforge.models.transcript import Transcript, dump_transcript
-from adforge.pipeline.hooks import build_variant, hook_segments, join_voiceover, rank_hook_clips
+from adforge.pipeline.hooks import (
+    Windows,
+    build_variant,
+    hook_segments,
+    join_voiceover,
+    rank_hook_clips,
+)
 from adforge.planner.planner import PlanError, run_planner
 from adforge.planner.report import plan_report
+from adforge.qa.fix import Rebuild, qa_with_fixes
+from adforge.qa.repeats import find_repeats, source_window
 from adforge.render.pipeline import create_run_dir, link_or_copy, render_timeline
+from adforge.transcribe.base import Transcriber
 from adforge.utils.ffmpeg import append_run_log
 
 
@@ -41,6 +52,7 @@ class Variant:
     duration: float
     timeline: Path
     render: Path | None = None
+    qa: QAReport | None = None
 
 
 @dataclass
@@ -48,6 +60,7 @@ class RunOutcome:
     run_dir: Path
     variants: list[Variant] = field(default_factory=list)
     report_lines: list[str] = field(default_factory=list)
+    qa: RunQAReport = field(default_factory=RunQAReport)
 
 
 def _copy_clips(run_dir: Path, library: ClipLibrary, clip_ids: set[str]) -> None:
@@ -76,6 +89,7 @@ def run_pipeline(
     video: VideoProvider,
     music: MusicProvider,
     render_variants: list[int] | None = None,
+    transcriber: Transcriber | None = None,
 ) -> RunOutcome:
     """Everything after this needs no API: the run folder re-renders on its own."""
     run_dir = create_run_dir(runs_root, brief_name)
@@ -142,22 +156,21 @@ def run_pipeline(
     dump_timeline(edited.timeline, body_dir / "timeline.json")
     outcome.report_lines += [f"body edit: {ln}" for ln in edit_report(edited.decision, ctx).lines()]
     used = {s.clip_id for s in edited.decision.shots}
+    body_windows: Windows = {}
+    for shot, seg in zip(edited.decision.shots, edited.timeline.tracks.video, strict=True):
+        body_windows.setdefault(shot.clip_id, []).append(source_window(seg))
 
     # 5. hook variants
     variants_dir = run_dir / "variants"
     variants_dir.mkdir()
     opening_clips = {s.clip_id for s in edited.decision.shots[:2]}  # no repeat near the join
-    for i, (hook, hook_t) in enumerate(zip(plan.hooks, hook_ts, strict=True), start=1):
+
+    def make_variant(i: int, avoid: frozenset[str] = frozenset()) -> tuple[Timeline, list[str]]:
+        hook, hook_t = plan.hooks[i - 1], hook_ts[i - 1]
         hook_len = snap(hook_t.duration)
-        ranked = rank_hook_clips(hook, library, avoid=opening_clips)
-        segs = hook_segments(hook, hook_t, hook_len, ranked, profile, clip_source)
-        used |= {c.id for c in ranked[: len(segs)]}
-        join_voiceover(
-            run_dir / "assets" / "voice" / f"hook_{i}.wav",
-            run_dir / "assets" / "voice" / "body.wav",
-            hook_len,
-            run_dir / "assets" / "voice" / f"variant_{i}.wav",
-            log,
+        ranked = rank_hook_clips(hook, library, avoid=opening_clips | avoid)
+        segs, clip_ids = hook_segments(
+            hook, hook_t, hook_len, ranked, profile, clip_source, used=body_windows
         )
         timeline = build_variant(
             segs, hook_t, hook_len, edited.timeline,
@@ -165,22 +178,75 @@ def run_pipeline(
             music=f"../assets/music/{music_src.name}",
             caption_style=profile.name,
         )  # fmt: skip
-        path = variants_dir / f"hook_{i}.json"
-        dump_timeline(timeline, path)
+        dump_timeline(timeline, variants_dir / f"hook_{i}.json")
+        _copy_clips(run_dir, library, set(clip_ids))
         append_run_log(
-            log, f"variant {i}: hook {hook_len:.2f} s + body → {timeline.duration:.2f} s"
+            log, f"variant {i}: hook {hook_len:.2f} s ({', '.join(clip_ids)}) + body "
+            f"→ {timeline.duration:.2f} s"
+        )  # fmt: skip
+        return timeline, clip_ids
+
+    hook_clips: dict[int, list[str]] = {}
+    for i, hook in enumerate(plan.hooks, start=1):
+        join_voiceover(
+            run_dir / "assets" / "voice" / f"hook_{i}.wav",
+            run_dir / "assets" / "voice" / "body.wav",
+            snap(hook_ts[i - 1].duration),
+            run_dir / "assets" / "voice" / f"variant_{i}.wav",
+            log,
         )
+        timeline, hook_clips[i] = make_variant(i)
+        path = variants_dir / f"hook_{i}.json"
         outcome.variants.append(Variant(i, hook.text, hook.angle, timeline.duration, path))
     _copy_clips(run_dir, library, used)
     (run_dir / "clips_offered.json").write_text(
         json.dumps([c.id for c in library.clips], indent=2) + "\n", encoding="utf-8"
     )
 
-    # 6. render (no API from here on)
+    # 6. render + QA (no paid API from here on)
+    def repick(i: int) -> Rebuild:
+        def rebuild(report: QAReport) -> Timeline | None:
+            path = variants_dir / f"hook_{i}.json"
+            current = load_timeline(path)
+            n_hook = len(hook_clips[i])
+            bad = {
+                hook_clips[i][k]
+                for r in find_repeats(path.with_suffix(".mp4"), current, variants_dir)
+                for k in (r.first, r.second)
+                if k < n_hook
+            }
+            if not bad:
+                return None  # the repeat is inside the body: not something to re-pick here
+            timeline, clips = make_variant(i, avoid=frozenset(bad))
+            if clips == hook_clips[i]:
+                return None
+            hook_clips[i] = clips
+            render_variant(path, log)
+            return timeline
+
+        return rebuild
+
     for variant in outcome.variants:
         if render_variants is None or variant.index in render_variants:
             variant.render = render_variant(variant.timeline, log)
+            variant.qa = qa_variant(variant.timeline, transcriber, log, repick(variant.index))
+            outcome.qa.add(variant.timeline.stem, variant.qa)
+            dump_report(outcome.qa, run_dir / "qa_report.json")
     return outcome
+
+
+def qa_variant(
+    timeline_path: Path,
+    transcriber: Transcriber | None,
+    log: Path | None,
+    rebuild: Rebuild | None = None,
+) -> QAReport:
+    report = qa_with_fixes(
+        timeline_path.with_suffix(".mp4"), load_timeline(timeline_path), timeline_path.parent,
+        transcriber, log, rebuild,
+    )  # fmt: skip
+    dump_report(report, timeline_path.with_suffix(".qa.json"))
+    return report
 
 
 def render_variant(timeline_path: Path, log: Path | None) -> Path:
@@ -190,13 +256,23 @@ def render_variant(timeline_path: Path, log: Path | None) -> Path:
     return render_timeline(timeline, timeline_path.parent, out, log)
 
 
-def rerender_run(run_dir: Path, only: list[int] | None = None) -> list[Path]:
-    """Re-render every variant from the run folder alone (no API calls)."""
-    paths = sorted((run_dir / "variants").glob("hook_*.json"))
+def rerender_run(
+    run_dir: Path, only: list[int] | None = None, transcriber: Transcriber | None = None
+) -> tuple[list[Path], RunQAReport]:
+    """Re-render (and re-check) every variant from the run folder alone (no API calls)."""
+    paths = sorted(
+        p for p in (run_dir / "variants").glob("hook_*.json") if re.fullmatch(r"hook_\d+", p.stem)
+    )
     if not paths:
         raise FileNotFoundError(f"no variants/hook_*.json in {run_dir}")
     log = run_dir / "run.log"
     append_run_log(log, "rerender: from the run folder, no API calls")
-    return [
-        render_variant(p, log) for p in paths if only is None or int(p.stem.split("_")[1]) in only
-    ]
+    qa = RunQAReport()
+    outs = []
+    for path in paths:
+        if only is not None and int(path.stem.split("_")[1]) not in only:
+            continue
+        outs.append(render_variant(path, log))
+        qa.add(path.stem, qa_variant(path, transcriber, log))
+    dump_report(qa, run_dir / "qa_report.json")
+    return outs, qa

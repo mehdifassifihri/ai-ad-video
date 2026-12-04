@@ -47,6 +47,28 @@ def middle_in_point(clip: Clip, length: float) -> float:
     return round(max(lo, min(centered, hi - length)), 3)
 
 
+Windows = dict[str, list[tuple[float, float]]]  # clip id → source seconds already on screen
+
+
+def free_in_point(clip: Clip, length: float, used: list[tuple[float, float]]) -> float | None:
+    """In_point closest to the middle of the usable window whose footage isn't already used."""
+    lo, hi = clip.usable
+    middle = (lo + hi) / 2
+    edges = [lo]
+    for a, b in sorted(used):
+        edges += [a, b]
+    edges.append(hi)
+    best: float | None = None
+    for g0, g1 in zip(edges[::2], edges[1::2], strict=True):
+        g0, g1 = max(g0, lo), min(g1, hi)
+        if g1 - g0 < length - 1e-6:
+            continue
+        p = max(g0, min(middle - length / 2, g1 - length))
+        if best is None or abs(p + length / 2 - middle) < abs(best + length / 2 - middle):
+            best = p
+    return None if best is None else round(best, 3)
+
+
 def hook_segments(
     hook: Hook,
     transcript: Transcript,
@@ -54,8 +76,14 @@ def hook_segments(
     ranked: list[Clip],
     profile: StyleProfile,
     source_of: Callable[[Clip], str] = default_source,
-) -> list[dict]:
-    """1 shot, or 2 (at the word nearest the middle) if the hook is longer than max_shot_s."""
+    used: Windows | None = None,
+) -> tuple[list[dict], list[str]]:
+    """1 shot, or 2 (at the word nearest the middle) if the hook is longer than max_shot_s.
+
+    Each shot takes the best-ranked clip that still has footage the body doesn't show (`used`).
+    Returns the segments and the clip id of each.
+    """
+    used = used or {}
     zoom = min(
         PATTERN_BREAK_ZOOM if hook.angle == "pattern_break" else HOOK_ZOOM, profile.edit.zoom_max
     )
@@ -66,19 +94,32 @@ def hook_segments(
         )
         cuts = [0.0, middle, duration]
     segments = []
+    taken: set[str] = set()
+    order: list[str] = []
     for i, (start, end) in enumerate(zip(cuts, cuts[1:], strict=False)):
-        clip = ranked[i]
+        clip, in_point = ranked[i], None
+        for candidate in ranked:
+            if candidate.id in taken:
+                continue
+            in_point = free_in_point(candidate, end - start, used.get(candidate.id, []))
+            if in_point is not None:
+                clip = candidate
+                break
+        if in_point is None:  # nothing fresh left: QA will flag the repeat
+            in_point = middle_in_point(clip, end - start)
+        taken.add(clip.id)
+        order.append(clip.id)
         segments.append(
             {
                 "start": start,
                 "end": end,
                 "source": source_of(clip),
-                "in_point": middle_in_point(clip, end - start),
+                "in_point": in_point,
                 "zoom_from": 1.0,
                 "zoom_to": zoom,
             }
         )
-    return segments
+    return segments, order
 
 
 def join_voiceover(

@@ -7,8 +7,10 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from adforge import cli
 from adforge.cli import app
 from adforge.models.timeline import load_timeline
+from adforge.models.transcript import Transcript, Word
 from adforge.utils.ffmpeg import probe
 from tests.planner_helpers import BRIEF_PATH, good_plan
 
@@ -18,18 +20,29 @@ _CLIPS = [
     "forest_trail_runner_from_behind", "product_shoes_on_grass_with_bottle",  # 'Stride' = word 16
     "city_woman_running_sidewalk", "treadmill_running_shoes_closeup",
     "forest_trail_runner_from_behind", "city_woman_running_sidewalk",
-    "treadmill_running_shoes_closeup", "forest_trail_runner_from_behind",
+    "treadmill_running_shoes_closeup", "product_shoes_on_grass_with_bottle",
     "city_woman_running_sidewalk", "product_shoes_on_grass_with_bottle",
 ]  # fmt: skip
 
 
 def body_edit() -> str:
+    """A clip that comes back starts 2 s later each time, so no footage is shown twice."""
     shots = [
-        {"start_word": 5 * i, "clip_id": clip, "in_point": 0.0, "zoom_from": 1.0,
-         "zoom_to": 1.1 if i % 2 else 1.0, "transition": "cut", "why": f"shot {i}"}
+        {"start_word": 5 * i, "clip_id": clip, "in_point": 2.0 * _CLIPS[:i].count(clip),
+         "zoom_from": 1.0, "zoom_to": 1.1 if i % 2 else 1.0, "transition": "cut",
+         "why": f"shot {i}"}
         for i, clip in enumerate(_CLIPS)
     ]  # fmt: skip
     return json.dumps({"shots": shots})
+
+
+class CaptionEcho:
+    """Stands in for Whisper: 'hears' exactly the captions of the ad's timeline."""
+
+    def transcribe(self, audio: Path) -> Transcript:
+        tl = load_timeline(audio.with_suffix(".json"))
+        words = [Word(word=c.word, start=c.start, end=c.end) for c in tl.tracks.captions]
+        return Transcript(duration=tl.duration, words=words)
 
 
 def _md5(path: Path) -> str:
@@ -46,6 +59,7 @@ def test_brief_to_variants_and_rerender(tmp_path: Path, monkeypatch: pytest.Monk
     voice = FakeVoice()
     monkeypatch.setattr(llm_factory, "get_llm_client", lambda: llm)
     monkeypatch.setattr(voice_factory, "get_voice_provider", lambda: voice)
+    monkeypatch.setattr(cli, "_qa_transcriber", CaptionEcho)
 
     runner = CliRunner()
     result = runner.invoke(
@@ -62,7 +76,7 @@ def test_brief_to_variants_and_rerender(tmp_path: Path, monkeypatch: pytest.Monk
                  "assets/voice/variant_5.wav", "assets/music/placeholder_upbeat.m4a"):  # fmt: skip
         assert (run_dir / name).is_file(), name
 
-    variants = sorted((run_dir / "variants").glob("hook_*.json"))
+    variants = sorted((run_dir / "variants").glob("hook_?.json"))
     assert [p.stem for p in variants] == [f"hook_{i}" for i in range(1, 6)]
     for path in variants:  # every file a variant needs lives inside the run folder
         tl = load_timeline(path)
@@ -82,6 +96,13 @@ def test_brief_to_variants_and_rerender(tmp_path: Path, monkeypatch: pytest.Monk
     # re-render from the folder alone: no LLM/voice available at all
     monkeypatch.setattr(llm_factory, "get_llm_client", lambda: pytest.fail("LLM called"))
     monkeypatch.setattr(voice_factory, "get_voice_provider", lambda: pytest.fail("voice called"))
+    report = json.loads((run_dir / "qa_report.json").read_text())
+    assert list(report["variants"]) == ["hook_1"]
+    assert report["status"] == "passed", report
+    assert (run_dir / "variants" / "hook_1.qa.json").is_file()
+    assert "QA: passed" in result.output
+
     again = runner.invoke(app, ["rerender", str(run_dir), "--variants", "1"])
     assert again.exit_code == 0, again.output
     assert _md5(first) == before
+    assert "QA: passed" in again.output

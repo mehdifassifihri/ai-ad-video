@@ -110,7 +110,7 @@ def render_timeline(
     audio_wav = render_audio(timeline, base_dir, work, log_path)
     video_graph, vout = assemble_filter(plans, fps)
     if timeline.tracks.captions:
-        video_graph += ";" + _prepare_captions(timeline, out.parent, vout, log_path)
+        video_graph += ";" + _prepare_captions(timeline, out, vout, log_path)
         vout = "[vcap]"
 
     args: list[str] = []
@@ -135,8 +135,14 @@ def render_timeline(
     return out
 
 
-def _prepare_captions(timeline: Timeline, out_dir: Path, vin: str, log_path: Path | None) -> str:
-    """Write captions.ass + fonts/ next to the output; return the subtitles filter step."""
+def captions_file(out: Path) -> str:
+    """captions.ass for render.mp4; <name>.captions.ass otherwise (variants share a folder)."""
+    return "captions.ass" if out.stem == "render" else f"{out.stem}.captions.ass"
+
+
+def _prepare_captions(timeline: Timeline, out: Path, vin: str, log_path: Path | None) -> str:
+    """Write the .ass file + fonts/ next to the output; return the subtitles filter step."""
+    out_dir = out.parent
     styles = {w.style for w in timeline.tracks.captions}
     if len(styles) > 1:
         raise ProfileError(f"captions use several styles {sorted(styles)}; use one per timeline")
@@ -147,9 +153,10 @@ def _prepare_captions(timeline: Timeline, out_dir: Path, vin: str, log_path: Pat
     fonts.mkdir(exist_ok=True)
     if not (fonts / style.font_file).exists():
         shutil.copy2(style.font_path, fonts / style.font_file)
-    write_ass(timeline.tracks.captions, style, timeline.canvas, out_dir / "captions.ass")
+    name = captions_file(out)
+    write_ass(timeline.tracks.captions, style, timeline.canvas, out_dir / name)
     append_run_log(log_path, f"captions: {len(timeline.tracks.captions)} words, '{profile.name}'")
-    return f"{vin}subtitles=filename=captions.ass:fontsdir=fonts[vcap]"
+    return f"{vin}subtitles=filename={name}:fontsdir=fonts[vcap]"
 
 
 def _note_unrendered_tracks(timeline: Timeline, log_path: Path | None) -> None:

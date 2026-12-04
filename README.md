@@ -122,6 +122,27 @@ Voice comes from `ADFORGE_VOICE` in `.env`: `elevenlabs` (needs `ELEVENLABS_API_
 `ELEVENLABS_VOICE_ID`; free accounts can only use the built-in "premade" voices), `say` (free,
 macOS, robotic) or `fake` (tests). `--variants 1,3` renders only some hooks.
 
+## QA gate
+
+Every ad `adforge run` renders is checked automatically, and `adforge qa` checks any video:
+
+```
+uv run python -m adforge.cli qa runs/<id>/variants/hook_1.mp4 --timeline runs/<id>/variants/hook_1.json
+```
+
+| Check | What fails it |
+|---|---|
+| loudness / true_peak | outside −14 ±1 LUFS, or peak above −1 dBTP |
+| duration / format | over 60 s, length ≠ timeline, not 1080×1920 30 fps H.264 + AAC 48 kHz |
+| captions_match | Whisper (local) listens to the finished ad; any caption word that differs from what is heard |
+| caption_safe_zone | libass draws the captions alone; any ink above y=250 or below y=1520 |
+| repeated_footage | the same seconds of a clip shown twice (timeline), or the same frames from two files (perceptual hash) |
+
+Without `--timeline` only the first two rows run. Too loud/quiet is fixed automatically (audio
+re-normalized, picture untouched; `--fix` for `adforge qa`); a hook that repeats body footage gets
+a new clip and is re-rendered once. Anything else is marked `needs_attention`. Results:
+`variants/hook_N.qa.json` and `qa_report.json` in the run folder.
+
 ## Development
 
 ```

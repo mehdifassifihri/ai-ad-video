@@ -93,15 +93,15 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 ---
 
 ## M7 — QA gate
-- [ ] `qa/` checks, each returning a QAReport item:
+- [x] `qa/` checks, each returning a QAReport item:
   - loudness −14 ±1 LUFS, true peak ≤ −1 dBTP
   - duration ≤ 60 s, resolution 1080×1920
   - captions vs transcript: word-by-word diff, flag any mismatch
   - captions inside safe zone
   - repeated clips: perceptual hash of sampled frames, flag near-duplicates used twice
-  - (stretch) vision check: sample 1 frame/s, ask Claude vision "is this the product in the reference image? any distorted hands or garbled text?"
-- [ ] Failing critical check → auto-fix where possible (re-normalize audio, re-pick clip) and re-render once; otherwise mark run as `needs_attention`
-- [ ] `qa_report.json` saved per run
+  - (stretch, deferred) vision check: sample 1 frame/s, ask Claude vision "is this the product in the reference image? any distorted hands or garbled text?"
+- [x] Failing critical check → auto-fix where possible (re-normalize audio, re-pick clip) and re-render once; otherwise mark run as `needs_attention`
+- [x] `qa_report.json` saved per run
 
 **Gate:** create one broken video per check (too loud, 65 s, duplicate clip, wrong caption) → each one is flagged · a clean video passes all checks.
 

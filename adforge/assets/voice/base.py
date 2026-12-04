@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import difflib
-import re
 from pathlib import Path
 from typing import Protocol
 
 from adforge.models.transcript import Transcript, Word
+from adforge.transcribe.base import spoken_token
 from adforge.utils.ffmpeg import run_ffmpeg
 
 SAMPLE_RATE = 48000
@@ -34,15 +34,6 @@ def to_wav(src: Path, out_wav: Path, log_path: Path | None = None) -> None:
     )  # fmt: skip
 
 
-_NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
-_NUMBERS = {str(i): w for i, w in enumerate(_NUMBER_WORDS)}
-
-
-def _token(word: str) -> str:
-    bare = re.sub(r"[^a-z0-9]", "", word.lower())
-    return _NUMBERS.get(bare, bare)
-
-
 def align_to_script(transcript: Transcript, text: str) -> Transcript:
     """Give recognized timings the script's exact words ("stride 1" → "Stride One.").
 
@@ -54,7 +45,7 @@ def align_to_script(transcript: Transcript, text: str) -> Transcript:
     if not heard or not script:
         return transcript
     matcher = difflib.SequenceMatcher(
-        a=[_token(w.word) for w in heard], b=[_token(w) for w in script], autojunk=False
+        a=[spoken_token(w.word) for w in heard], b=[spoken_token(w) for w in script], autojunk=False
     )
     words: list[Word] = []
     for tag, h0, h1, s0, s1 in matcher.get_opcodes():

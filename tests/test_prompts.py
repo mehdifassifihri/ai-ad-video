@@ -9,7 +9,7 @@ from tests.editor_helpers import sample_context
 
 def test_edit_prompt_renders_every_input() -> None:
     prompt = build_prompt(sample_context(), corrections=["Never open on a gym shot"])
-    assert prompt.version == "1"
+    assert prompt.version == "2"
     assert not re.search(r"\$[a-z_]+", prompt.system + prompt.user)  # nothing left unfilled
     assert "10 | 2.76-" in prompt.user and "Stride" in prompt.user  # indexed transcript
     assert "product_shoes_on_grass_with_bottle" in prompt.user

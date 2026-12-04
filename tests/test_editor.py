@@ -134,3 +134,10 @@ def test_edit_report_numbers() -> None:
     assert report.first_product_s == 0.0
     assert report.zoom_share == pytest.approx(5 / 9)
     assert "product mentions on a product clip: 2/2" in report.lines()
+
+
+def test_reusing_the_same_footage_is_rejected() -> None:
+    first = good_decision()["shots"][0]
+    data = decision_with(**{"2.clip_id": first["clip_id"], "2.in_point": first["in_point"]})
+    problems = check_edit(EditDecision.model_validate(data), sample_context())
+    assert any("again (already in shot 0)" in p for p in problems), problems
