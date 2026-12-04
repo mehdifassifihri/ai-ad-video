@@ -7,7 +7,14 @@ See `CLAUDE.md` for architecture and rules, `IMPLEMENTATION_PLAN.md` for milesto
 
 ## Setup
 
-Requires Python 3.11+, [uv](https://docs.astral.sh/uv/) and FFmpeg (`brew install ffmpeg`).
+Requires Python 3.11+, [uv](https://docs.astral.sh/uv/) and FFmpeg **with libass** (for captions).
+Homebrew's default `ffmpeg` has no libass, so install the homebrew-ffmpeg build:
+
+```
+brew tap homebrew-ffmpeg/ffmpeg
+brew uninstall --ignore-dependencies ffmpeg      # if the default one is installed
+brew install homebrew-ffmpeg/ffmpeg/ffmpeg
+```
 
 ```
 uv sync                      # add --extra review for the Streamlit UI (M8)
@@ -24,6 +31,19 @@ uv run python -m adforge.cli schema                                  # Timeline 
 
 Each run folder (`runs/<id>/`) holds `timeline.json`, `assets/`, `render.mp4` and `run.log`,
 and can be re-rendered on its own.
+
+## Captions
+
+```
+# 1. word timings (faster-whisper, local; downloads the model once)
+uv run python -m adforge.cli transcribe fixtures/voice/sample_vo.wav -o fixtures/transcripts/sample_vo.json
+# 2. put the words into a timeline's captions track (style = profile in adforge/profiles/)
+uv run python -m adforge.cli caption fixtures/timelines/sample.json fixtures/transcripts/sample_vo.json --style vo_broll
+# 3. render as usual: captions are burned in, and captions.ass is kept in the run folder
+uv run python -m adforge.cli render fixtures/timelines/sample_captioned.json
+```
+
+Every step writes a plain JSON file, so a misheard word can be fixed by hand before rendering.
 
 ## Development
 

@@ -2,11 +2,12 @@ import hashlib
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from adforge.models.timeline import load_timeline
 from adforge.render.pipeline import render_timeline, render_timeline_file
 from adforge.render.video import SourceError
-from adforge.utils.ffmpeg import probe
+from adforge.utils.ffmpeg import FFmpegError, has_filter, probe, run_ffmpeg
 from tests.conftest import frame_rgb
 
 
@@ -161,3 +162,51 @@ def test_source_too_short_is_readable(make_clip, write_timeline, tmp_path) -> No
     tl = write_timeline({"duration": 1.0, "tracks": {"video": [_seg(0, 1.0, clip, in_point=0.5)]}})
     with pytest.raises(SourceError, match="needs 1.50 s .* only 1.00 s long"):
         render_timeline_file(tl, tmp_path / "runs")
+
+
+def _has_libass() -> bool:
+    try:
+        return has_filter("subtitles")
+    except FFmpegError:
+        return False
+
+
+needs_libass = pytest.mark.skipif(
+    not _has_libass(), reason="ffmpeg built without libass (no subtitles filter)"
+)
+
+
+@needs_libass
+def test_captions_burn_inside_safe_zone(make_clip, write_timeline, tmp_path) -> None:
+    black = make_clip("black", "black", duration=3.0)
+    caption_words = [
+        {"word": w, "start": s, "end": s + 0.4}
+        for w, s in [("WWWW", 0.2), ("MMMM", 0.6), ("WIDEST", 1.0), ("WORDS", 1.6), ("HERE", 2.0)]
+    ]
+    tl = write_timeline({
+        "duration": 3.0,
+        "tracks": {"video": [_seg(0, 3.0, black)], "captions": caption_words},
+    })  # fmt: skip
+    out = render_timeline_file(tl, tmp_path / "runs")
+    run_dir = out.parent
+    assert (run_dir / "captions.ass").is_file()
+    assert (run_dir / "fonts" / "Montserrat-ExtraBold.ttf").is_file()
+
+    for frame in (10, 25, 40, 55, 65):  # every caption group is visible in one of these
+        rows = _row_brightness(out, frame, tmp_path)
+        assert max(rows[:250]) < 8, f"frame {frame}: caption pixels in the top 250 px"
+        assert max(rows[1920 - 400 :]) < 8, f"frame {frame}: caption pixels in the bottom 400 px"
+        assert max(rows[250:1520]) > 60, f"frame {frame}: no caption visible"
+
+
+def _row_brightness(video: Path, frame: int, tmp_path: Path) -> list[int]:
+    """Brightest pixel value in each of the 1920 rows of one frame (grayscale)."""
+    png = tmp_path / f"rows_{frame}.png"
+    run_ffmpeg(
+        ["-i", str(video), "-vf", f"select=eq(n\\,{frame}),format=gray",
+         "-fps_mode", "passthrough", "-frames:v", "1", str(png)]
+    )  # fmt: skip
+    with Image.open(png) as img:
+        w, h = img.size
+        px = img.load()
+        return [max(px[x, y] for x in range(0, w, 4)) for y in range(h)]

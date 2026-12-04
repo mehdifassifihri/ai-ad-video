@@ -52,15 +52,19 @@ def append_run_log(log_path: Path | None, line: str) -> None:
         f.write(f"{datetime.now().isoformat(timespec='seconds')} {line}\n")
 
 
-def _log_command(cmd: list[str], log_path: Path | None) -> None:
+def _log_command(cmd: list[str], log_path: Path | None, cwd: Path | None = None) -> None:
     line = shlex.join(cmd)
+    if cwd is not None:
+        line = f"cd {shlex.quote(str(cwd))} && {line}"
     logger.info("exec: %s", line)
     append_run_log(log_path, line)
 
 
-def _run(cmd: list[str], log_path: Path | None) -> subprocess.CompletedProcess[str]:
-    _log_command(cmd, log_path)
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+def _run(
+    cmd: list[str], log_path: Path | None, cwd: Path | None = None
+) -> subprocess.CompletedProcess[str]:
+    _log_command(cmd, log_path, cwd)
+    result = subprocess.run(cmd, capture_output=True, text=True, check=False, cwd=cwd)
     if result.returncode != 0:
         raise FFmpegError(
             f"{Path(cmd[0]).name} exited with code {result.returncode}: {shlex.join(cmd)}",
@@ -71,14 +75,26 @@ def _run(cmd: list[str], log_path: Path | None) -> subprocess.CompletedProcess[s
     return result
 
 
-def run_ffmpeg(args: list[str], log_path: Path | None = None) -> subprocess.CompletedProcess[str]:
-    """Run ffmpeg with `args` (overwrite enabled, banner hidden). Raises on failure."""
-    return _run([find_binary("ffmpeg"), "-hide_banner", "-y", *args], log_path)
+def run_ffmpeg(
+    args: list[str], log_path: Path | None = None, cwd: Path | None = None
+) -> subprocess.CompletedProcess[str]:
+    """Run ffmpeg with `args` (overwrite enabled, banner hidden). Raises on failure.
+
+    `cwd` lets filters reference files by simple relative names (e.g. subtitles=captions.ass)
+    instead of absolute paths that need filter-syntax escaping.
+    """
+    return _run([find_binary("ffmpeg"), "-hide_banner", "-y", *args], log_path, cwd)
 
 
 def run_ffprobe(args: list[str], log_path: Path | None = None) -> subprocess.CompletedProcess[str]:
     """Run ffprobe with `args`. Raises on failure."""
     return _run([find_binary("ffprobe"), *args], log_path)
+
+
+def has_filter(name: str) -> bool:
+    """True if this ffmpeg build includes the named filter (e.g. 'subtitles' needs libass)."""
+    listing = run_ffmpeg(["-filters"]).stdout
+    return any(line.split()[1:2] == [name] for line in listing.splitlines() if line.strip())
 
 
 def probe(path: Path, log_path: Path | None = None) -> dict[str, Any]:

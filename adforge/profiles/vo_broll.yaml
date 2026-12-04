@@ -1,0 +1,17 @@
+# Style profile: voiceover + b-roll ads.
+# Only the caption section exists so far; pacing/zoom rules arrive in M4.
+captions:
+  font_file: Montserrat-ExtraBold.ttf
+  font_name: Montserrat ExtraBold
+  font_size: 86
+  uppercase: true
+  primary_color: "#FFFFFF"
+  highlight_color: "#FFE135"   # yellow on the word being spoken
+  outline_color: "#000000"
+  outline_px: 6
+  shadow_px: 2
+  max_words: 3
+  max_width_px: 920           # measured with the font; wider → new group
+  max_gap_s: 0.35              # a longer pause starts a new caption group
+  hold_s: 0.3                  # keep the last word up a bit after it is spoken
+  center_y: 1250               # px; safe zone is 250..1520

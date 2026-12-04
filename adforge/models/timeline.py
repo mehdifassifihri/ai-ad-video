@@ -70,7 +70,7 @@ class CaptionWord(_Strict):
     word: str
     start: float = Field(ge=0.0)
     end: float
-    style: str = "default"
+    style: str = "vo_broll"  # name of the style profile
 
 
 class SfxCue(_Strict):

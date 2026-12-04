@@ -12,10 +12,13 @@ from dotenv import load_dotenv
 from pydantic import ValidationError
 
 from adforge import __version__
-from adforge.models.timeline import timeline_json_schema
-from adforge.render.pipeline import render_timeline_file
-from adforge.render.video import SourceError
-from adforge.utils.ffmpeg import FFmpegError, find_binary, probe
+from adforge.models.profile import ProfileError, load_profile
+from adforge.models.timeline import Timeline, dump_timeline, load_timeline, timeline_json_schema
+from adforge.models.transcript import dump_transcript, load_transcript
+from adforge.render.captions import captions_from_transcript
+from adforge.render.pipeline import map_paths, render_timeline_file
+from adforge.render.video import SourceError, resolve_path
+from adforge.utils.ffmpeg import FFmpegError, find_binary, has_filter, probe
 
 app = typer.Typer(
     help="Agentic Ad Editor: brief → timeline JSON → rendered 9:16 ad.",
@@ -24,6 +27,10 @@ app = typer.Typer(
 )
 
 ENV_KEYS = ("ANTHROPIC_API_KEY", "ELEVENLABS_API_KEY", "ELEVENLABS_VOICE_ID")
+LIBASS_HINT = (
+    "brew tap homebrew-ffmpeg/ffmpeg && brew uninstall --ignore-dependencies ffmpeg && "
+    "brew install homebrew-ffmpeg/ffmpeg/ffmpeg"
+)
 
 
 @app.command()
@@ -43,6 +50,14 @@ def doctor() -> None:
         except FFmpegError as exc:
             ok = False
             typer.echo(f"[missing] {exc}")
+    if ok:
+        if has_filter("subtitles"):
+            typer.echo("[ok]      subtitles filter (libass): captions can be burned in")
+        else:
+            ok = False
+            typer.echo(
+                f"[missing] subtitles filter (libass). Install with:\n          {LIBASS_HINT}"
+            )
     for key in ENV_KEYS:
         status = "[set]    " if os.environ.get(key) else "[unset]  "
         typer.echo(f"{status} {key}")
@@ -77,7 +92,7 @@ def render(
         typer.echo(f"Invalid timeline: {timeline}", err=True)
         typer.echo("\n".join(format_validation_error(exc)), err=True)
         raise typer.Exit(code=2) from None
-    except SourceError as exc:
+    except (SourceError, ProfileError) as exc:
         typer.echo(f"Source problem: {exc}", err=True)
         raise typer.Exit(code=2) from None
     except FFmpegError as exc:
@@ -89,6 +104,59 @@ def render(
     typer.echo(f"{out}")
     size = f"{video['width']}x{video['height']}"
     typer.echo(f"{size} @ {video['r_frame_rate']} fps, {duration:.2f} s")
+
+
+@app.command()
+def transcribe(
+    audio: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Audio file.")],
+    out: Annotated[Path | None, typer.Option("-o", "--out", help="Transcript JSON path.")] = None,
+    model: Annotated[str, typer.Option(help="Whisper model size.")] = "small",
+    language: Annotated[str | None, typer.Option(help="Force a language, e.g. en.")] = None,
+) -> None:
+    """Transcribe audio to word-level timings with faster-whisper (local, free)."""
+    from adforge.transcribe.whisper import WhisperTranscriber
+
+    out = out or audio.with_suffix(".transcript.json")
+    transcript = WhisperTranscriber(model=model, language=language).transcribe(audio)
+    dump_transcript(transcript, out)
+    typer.echo(f"{out}")
+    typer.echo(f"{len(transcript.words)} words, {transcript.duration:.2f} s, {transcript.language}")
+
+
+def _relocate_paths(timeline: Timeline, src_dir: Path, dst_dir: Path) -> Timeline:
+    """Rewrite relative asset paths so they still resolve after moving the timeline file."""
+    data = timeline.model_dump(mode="json")
+    map_paths(data, lambda p: os.path.relpath(resolve_path(p, src_dir), dst_dir))
+    return Timeline.model_validate(data)
+
+
+@app.command()
+def caption(
+    timeline: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Timeline JSON.")],
+    transcript: Annotated[
+        Path, typer.Argument(exists=True, dir_okay=False, help="Transcript JSON.")
+    ],
+    style: Annotated[str, typer.Option(help="Style profile name.")] = "vo_broll",
+    out: Annotated[Path | None, typer.Option("-o", "--out", help="Output timeline.")] = None,
+) -> None:
+    """Fill a timeline's captions track from a transcript (writes a new timeline file)."""
+    try:
+        load_profile(style)
+        tl = load_timeline(timeline)
+    except ProfileError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=2) from None
+    except ValidationError as exc:
+        typer.echo(f"Invalid timeline: {timeline}", err=True)
+        typer.echo("\n".join(format_validation_error(exc)), err=True)
+        raise typer.Exit(code=2) from None
+    out = out or timeline.with_name(f"{timeline.stem}_captioned.json")
+    words = captions_from_transcript(load_transcript(transcript), tl.duration, style)
+    tl.tracks.captions = words
+    tl = _relocate_paths(tl, timeline.resolve().parent, out.resolve().parent)
+    dump_timeline(tl, out)
+    typer.echo(f"{out}")
+    typer.echo(f"{len(words)} caption words, style '{style}'")
 
 
 @app.command()

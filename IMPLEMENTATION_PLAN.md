@@ -38,10 +38,10 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 ---
 
 ## M2 — Word-level captions
-- [ ] `transcribe/whisper.py`: faster-whisper with `word_timestamps=True` → `transcript.json` [{word, start, end}]
-- [ ] `render/captions.py`: build an `.ass` subtitle file — groups of 1–3 words, current word highlighted, bold font, outline/shadow
-- [ ] Respect the safe zone (CLAUDE.md rule 6); caption style comes from the format's style profile
-- [ ] Burn captions with FFmpeg `subtitles=` filter
+- [x] `transcribe/whisper.py`: faster-whisper with `word_timestamps=True` → `transcript.json` [{word, start, end}]
+- [x] `render/captions.py`: build an `.ass` subtitle file — groups of 1–3 words, current word highlighted, bold font, outline/shadow
+- [x] Respect the safe zone (CLAUDE.md rule 6); caption style comes from the format's style profile
+- [x] Burn captions with FFmpeg `subtitles=` filter
 
 **Gate:** captions appear within ±100 ms of the spoken word (check 5 words by eye) · nothing in the top 250 px / bottom 400 px · unit test on caption grouping.
 

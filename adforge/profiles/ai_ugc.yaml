@@ -1,0 +1,16 @@
+# Style profile: AI UGC (talking-head) ads. Softer, lowercase captions under the face.
+captions:
+  font_file: Montserrat-ExtraBold.ttf
+  font_name: Montserrat ExtraBold
+  font_size: 72
+  uppercase: false
+  primary_color: "#FFFFFF"
+  highlight_color: "#4ADE80"   # green on the word being spoken
+  outline_color: "#000000"
+  outline_px: 5
+  shadow_px: 0
+  max_words: 3
+  max_width_px: 900
+  max_gap_s: 0.35
+  hold_s: 0.3
+  center_y: 1380

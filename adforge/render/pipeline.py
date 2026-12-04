@@ -10,8 +10,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from adforge.models.profile import ProfileError, load_profile
 from adforge.models.timeline import Timeline, dump_timeline, load_timeline
 from adforge.render.audio import SAMPLE_RATE, audio_filter, audio_inputs
+from adforge.render.captions import check_safe_zone, write_ass
 from adforge.render.video import (
     BITEXACT_FLAGS,
     SourceError,
@@ -37,7 +39,7 @@ def create_run_dir(runs_root: Path, slug: str) -> Path:
     return candidate
 
 
-def _map_paths(data: dict[str, Any], fn: Callable[[str], str]) -> None:
+def map_paths(data: dict[str, Any], fn: Callable[[str], str]) -> None:
     """Apply `fn` to every file path field of a dumped timeline, in place."""
     tracks = data["tracks"]
     for seg in tracks["video"]:
@@ -79,7 +81,7 @@ def bundle_assets(timeline: Timeline, src_dir: Path, run_dir: Path) -> Timeline:
         return f"assets/{names[src]}"
 
     data = timeline.model_dump(mode="json")
-    _map_paths(data, to_asset)
+    map_paths(data, to_asset)
     bundled = Timeline.model_validate(data)
     dump_timeline(bundled, run_dir / "timeline.json")
     return bundled
@@ -93,6 +95,7 @@ def render_timeline(
     keep_work: bool = False,
 ) -> Path:
     """Render a validated timeline whose relative paths resolve against `base_dir`."""
+    out = out.resolve()  # the final encode runs with cwd=out.parent
     fps = timeline.canvas.fps
     plans = plan_segments(timeline, base_dir)
     check_sources(plans, fps, log_path)
@@ -107,6 +110,9 @@ def render_timeline(
     voiceover = timeline.tracks.audio.voiceover
     vo_path = resolve_path(voiceover, base_dir) if voiceover else None
     video_graph, vout = assemble_filter(plans, fps)
+    if timeline.tracks.captions:
+        video_graph += ";" + _prepare_captions(timeline, out.parent, vout, log_path)
+        vout = "[vcap]"
     audio_graph, aout = audio_filter(len(seg_files), timeline.duration)
 
     args: list[str] = []
@@ -125,17 +131,33 @@ def render_timeline(
         *BITEXACT_FLAGS, "-map_metadata", "-1",
         str(out),
     ]  # fmt: skip
-    run_ffmpeg(args, log_path)
+    run_ffmpeg(args, log_path, cwd=out.parent)
 
     if not keep_work:
         shutil.rmtree(work)
     return out
 
 
+def _prepare_captions(timeline: Timeline, out_dir: Path, vin: str, log_path: Path | None) -> str:
+    """Write captions.ass + fonts/ next to the output; return the subtitles filter step."""
+    styles = {w.style for w in timeline.tracks.captions}
+    if len(styles) > 1:
+        raise ProfileError(f"captions use several styles {sorted(styles)}; use one per timeline")
+    profile = load_profile(styles.pop())
+    style = profile.captions
+    check_safe_zone(style, timeline.canvas, profile.name)
+    fonts = out_dir / "fonts"
+    fonts.mkdir(exist_ok=True)
+    if not (fonts / style.font_file).exists():
+        shutil.copy2(style.font_path, fonts / style.font_file)
+    write_ass(timeline.tracks.captions, style, timeline.canvas, out_dir / "captions.ass")
+    append_run_log(log_path, f"captions: {len(timeline.tracks.captions)} words, '{profile.name}'")
+    return f"{vin}subtitles=filename=captions.ass:fontsdir=fonts[vcap]"
+
+
 def _note_unrendered_tracks(timeline: Timeline, log_path: Path | None) -> None:
     tracks = timeline.tracks
     pending = {
-        "captions (M2)": bool(tracks.captions),
         "music (M3)": tracks.audio.music is not None,
         "sfx (M3)": bool(tracks.audio.sfx),
         "overlays": bool(tracks.overlays),

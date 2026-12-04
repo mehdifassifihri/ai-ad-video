@@ -43,4 +43,5 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q -m 'not whisper'"
+markers = ["whisper: runs the real faster-whisper model (slow, downloads it once)"]
