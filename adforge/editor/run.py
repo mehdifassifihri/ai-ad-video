@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import json
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 
-from adforge.editor.agent import Attempt, EditError, EditResult, run_edit_agent
+from adforge.editor.agent import EditError, EditResult, run_edit_agent
 from adforge.editor.assemble import default_source
 from adforge.editor.checks import EditContext
 from adforge.editor.metrics import EditReport, edit_report
 from adforge.llm.base import LLMClient
+from adforge.llm.structured import log_attempts, save_attempts
 from adforge.models.library import DEFAULT_LIBRARY, load_library
 from adforge.models.profile import load_profile
 from adforge.models.timeline import dump_timeline
@@ -65,24 +65,6 @@ def prepare_run(source: Path, transcript: Path | None, runs_root: Path) -> Path:
     return run_dir
 
 
-def _write_attempts(run_dir: Path, attempts: list[Attempt], product_terms: list[str]) -> None:
-    llm_dir = run_dir / "llm"
-    llm_dir.mkdir(exist_ok=True)
-    for n, attempt in enumerate(attempts, start=1):
-        data = {"product_terms": product_terms, **asdict(attempt)}
-        (llm_dir / f"attempt_{n}.json").write_text(
-            json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-        )
-
-
-def _log_attempts(log: Path, attempts: list[Attempt]) -> None:
-    for n, a in enumerate(attempts, start=1):
-        verdict = "ok" if not a.problems else f"{len(a.problems)} problem(s)"
-        append_run_log(log, f"edit attempt {n}: model={a.model} usage={a.usage} → {verdict}")
-        for problem in a.problems:
-            append_run_log(log, f"  - {problem}")
-
-
 def edit_run(
     run_dir: Path,
     llm: LLMClient,
@@ -108,11 +90,11 @@ def edit_run(
     try:
         result = run_edit_agent(llm, ctx, voiceover=f"assets/{voiceover.name}")
     except EditError as exc:
-        _write_attempts(run_dir, exc.attempts, product_terms)
-        _log_attempts(log, exc.attempts)
+        save_attempts(run_dir, exc.attempts, product_terms=product_terms)
+        log_attempts(log, exc.attempts, "edit")
         raise
-    _write_attempts(run_dir, result.attempts, product_terms)
-    _log_attempts(log, result.attempts)
+    save_attempts(run_dir, result.attempts, product_terms=product_terms)
+    log_attempts(log, result.attempts, "edit")
     append_run_log(log, f"edit prompt: {result.prompt.name} v{result.prompt.version}")
 
     clips_dir = run_dir / "assets" / "clips"

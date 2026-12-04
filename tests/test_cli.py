@@ -111,3 +111,27 @@ def test_edit_reports_rejected_edit(tmp_path: Path, monkeypatch) -> None:
     assert "failed twice" in result.output and "shots" in result.output
     (run_dir,) = tmp_path.iterdir()
     assert (run_dir / "llm" / "attempt_2.json").is_file()
+
+
+def test_plan_command_with_fake(tmp_path: Path, monkeypatch) -> None:
+    import json
+
+    import adforge.llm.factory as factory
+    from adforge.llm.fake import FakeLLMClient
+    from tests.planner_helpers import BRIEF_PATH, good_plan
+
+    monkeypatch.setattr(factory, "get_llm_client", lambda: FakeLLMClient([json.dumps(good_plan())]))
+    result = CliRunner().invoke(app, ["plan", str(BRIEF_PATH), "--runs-dir", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    assert "[pattern_break] Stop running in bricks." in result.output
+    assert "script lines covered 8/8" in result.output
+    (run_dir,) = tmp_path.iterdir()
+    for name in ("brief.json", "plan.json", "llm/attempt_1.json", "run.log"):
+        assert (run_dir / name).is_file(), name
+
+
+def test_plan_rejects_invalid_brief(tmp_path: Path) -> None:
+    bad = tmp_path / "brief.json"
+    bad.write_text('{"product": "x", "angle": "y", "target_length_s": 90, "cta": "buy"}')
+    result = CliRunner().invoke(app, ["plan", str(bad), "--runs-dir", str(tmp_path / "runs")])
+    assert result.exit_code == 2 and "target_length_s" in result.output

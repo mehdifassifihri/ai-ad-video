@@ -91,6 +91,21 @@ The run folder gets `edit_decision.json` (every shot with Claude's reason), `llm
 (`ADFORGE_LLM_MODEL`, default `claude-opus-5-5`; `ADFORGE_LLM_EFFORT`, default `medium`).
 One edit costs roughly $0.05–0.15. Tests never call the API (they use a fake client).
 
+## Planner (brief → script, hooks, shot list)
+
+A brief (`fixtures/briefs/running_shoe.json`) names the product, angle, format, target length
+and call to action. The planner writes the body script, 5 hooks (one per angle: pain question,
+bold claim, curiosity, social proof, pattern break; ≤ 8 words each) and a shot list tagged with
+footage tags from the clip library. Code checks the length (any hook + body within 75–100 % of
+the target at 2.5 words/s), coverage of every script line, and the call to action, and retries
+once with the problems.
+
+```
+uv run python -m adforge.cli plan fixtures/briefs/running_shoe.json   # → runs/<id>/plan.json
+```
+
+Uses the same LLM settings as `edit` (`ADFORGE_LLM`, `ADFORGE_LLM_MODEL` in `.env`).
+
 ## Development
 
 ```

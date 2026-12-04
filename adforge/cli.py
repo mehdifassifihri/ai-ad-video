@@ -246,6 +246,54 @@ def edit(
 
 
 @app.command()
+def plan(
+    brief: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Brief JSON file.")],
+    runs_dir: Annotated[Path, typer.Option(help="Where run folders are created.")] = Path("runs"),
+) -> None:
+    """Planner: brief → script, 5 hooks and a shot list (runs/<id>/plan.json)."""
+    from adforge.llm import LLMError
+    from adforge.llm.factory import get_llm_client
+    from adforge.models.brief import load_brief
+    from adforge.models.plan import word_count
+    from adforge.planner.planner import PlanError
+    from adforge.planner.run import plan_run
+
+    try:
+        parsed = load_brief(brief)
+        outcome = plan_run(parsed, brief.stem, get_llm_client(), runs_dir)
+    except ValidationError as exc:
+        typer.echo(f"Invalid brief: {brief}", err=True)
+        typer.echo("\n".join(format_validation_error(exc)), err=True)
+        raise typer.Exit(code=2) from None
+    except PlanError as exc:
+        typer.echo(f"The planner failed twice; see {exc.run_dir or runs_dir}/llm", err=True)
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=2) from None
+    except LLMError as exc:
+        typer.echo(f"LLM call failed: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+
+    result = outcome.result
+    typer.echo(f"run: {outcome.run_dir}")
+    typer.echo(f"plan: {len(result.attempts)} attempt(s), model {result.attempts[-1].model}")
+    typer.echo("\nHOOKS")
+    for i, hook in enumerate(result.plan.hooks, start=1):
+        typer.echo(f"  {i}. [{hook.angle}] {hook.text}  ({word_count(hook.text)} words)")
+    typer.echo("\nSCRIPT")
+    for i, line in enumerate(result.plan.script):
+        typer.echo(f"  {i:>2}  {line}")
+    typer.echo("\nSHOTS")
+    for shot in result.plan.shot_list:
+        lines = ",".join(str(i) for i in shot.lines)
+        hint = f"{shot.duration_hint:4.1f}s"
+        typer.echo(f"  {shot.id:<4} {hint}  lines {lines:<6} {shot.description}")
+    typer.echo("\nREPORT")
+    for line in outcome.report.lines():
+        typer.echo(f"  {line}")
+    typer.echo(f"\n{outcome.run_dir / 'plan.json'}")
+
+
+@app.command()
 def schema() -> None:
     """Print the Timeline JSON schema."""
     typer.echo(json.dumps(timeline_json_schema(), indent=2))

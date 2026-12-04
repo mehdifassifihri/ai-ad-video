@@ -71,10 +71,10 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 ---
 
 ## M5 — Planner (brief → script, hooks, shot list)
-- [ ] Pydantic `Brief` and `Plan` models; `fixtures/briefs/running_shoe.json`
-- [ ] `prompts/planner.md`: uses brief + style profile (+ knowledge-base examples later). Output: body script, 5 hooks (≤ 3 s spoken ≈ ≤ 8 words), shot list
-- [ ] Hooks use different angles: pain question, bold claim, curiosity, social proof, visual pattern-break
-- [ ] CLI: `adforge plan <brief.json>`
+- [x] Pydantic `Brief` and `Plan` models; `fixtures/briefs/running_shoe.json`
+- [x] `prompts/planner.md`: uses brief + style profile (+ knowledge-base examples later). Output: body script, 5 hooks (≤ 3 s spoken ≈ ≤ 8 words), shot list
+- [x] Hooks use different angles: pain question, bold claim, curiosity, social proof, visual pattern-break
+- [x] CLI: `adforge plan <brief.json>`
 
 **Gate:** plan validates · every hook ≤ 8 words · body + hook fits target length (estimate at ~2.5 words/s) · shot list covers the whole script.
 

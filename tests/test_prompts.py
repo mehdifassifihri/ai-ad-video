@@ -26,3 +26,15 @@ def test_missing_placeholder_is_an_error() -> None:
 def test_unknown_prompt() -> None:
     with pytest.raises(PromptError, match="not found"):
         load_prompt("nope")
+
+
+def test_planner_prompt_renders() -> None:
+    from adforge.models.library import load_library
+    from adforge.planner.planner import build_prompt
+    from tests.planner_helpers import brief
+
+    prompt = build_prompt(brief(), load_library())
+    assert not re.search(r"\$[a-z_]+", prompt.system + prompt.user)
+    assert "between 57 and 75 words" in prompt.system
+    assert "Tap the link and get yours today" in prompt.system + prompt.user
+    assert "treadmill" in prompt.system  # footage tags from the library
