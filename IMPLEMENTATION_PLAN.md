@@ -133,12 +133,12 @@ Selected per style profile: `caption_style: hormozi | kinetic_stack` (Hormozi st
 
 Style: phrases of 3–5 words over 2–3 lines · one emphasis word ~2.3× larger · tight negative line spacing, lines offset left/right · lowercase bold, tight tracking · white text with soft glow · optional lime accent word · optional animated red strike-through · centered mid-frame inside the safe zone · per-word reveal synced to Whisper timings with a quick scale/blur pop-in.
 
-- [ ] Extend the Timeline caption schema: `phrases[{phrase_id, start, end, lines[{text, role: small|emphasis, align: left|center|right}], accent_word, effect: none|strike}]`, word timings kept per word
-- [ ] Update `prompts/edit_agent.md`: Claude chooses phrase grouping, line breaks, the emphasis word, accent and strike-through (e.g. for "old way vs new way" moments); validate with pydantic (one emphasis line max per phrase, every spoken word covered once)
-- [ ] `captions_remotion/` (Node + Remotion): `<Phrase>` component reading the timeline JSON; renders ONLY the captions as a transparent overlay (ProRes 4444, 1080×1920, 30 fps)
-- [ ] Renderer: when `kinetic_stack`, render the overlay and composite it with FFmpeg `overlay` on top of the base video (cuts, audio and the rest of the pipeline unchanged)
-- [ ] QA: captions inside the safe zone, small text ≥ minimum readable size, each phrase on screen ≥ 0.6 s, no overlap between consecutive phrases
-- [ ] Front end: caption style selector on "New ad"
+- [x] Extend the Timeline caption schema: `phrases[{phrase_id, start, end, lines[{text, role: small|emphasis, align: left|center|right}], accent_word, effect: none|strike}]`, word timings kept per word
+- [x] Update `prompts/edit_agent.md`: Claude chooses phrase grouping, line breaks, the emphasis word, accent and strike-through (e.g. for "old way vs new way" moments); validate with pydantic (one emphasis line max per phrase, every spoken word covered once)
+- [x] `captions_remotion/` (Node + Remotion): `<Phrase>` component reading the timeline JSON; renders ONLY the captions as a transparent overlay (ProRes 4444, 1080×1920, 30 fps)
+- [x] Renderer: when `kinetic_stack`, render the overlay and composite it with FFmpeg `overlay` on top of the base video (cuts, audio and the rest of the pipeline unchanged)
+- [x] QA: captions inside the safe zone, small text ≥ minimum readable size, each phrase on screen ≥ 0.6 s, no overlap between consecutive phrases
+- [x] Front end: caption style selector on "New ad"
 
 **Gate:** render `fixtures/briefs/running_shoe.json` with `kinetic_stack` → frames match the reference style (stacked lines, emphasis size, glow) · words appear within ±100 ms of speech · QA passes · the same brief with `hormozi` still renders as before.
 

@@ -94,7 +94,7 @@ def test_edit_end_to_end_with_fake_claude(tmp_path: Path, monkeypatch) -> None:
     video = next(s for s in info["streams"] if s["codec_type"] == "video")
     assert (video["width"], video["height"]) == (1080, 1920)
     assert float(info["format"]["duration"]) == pytest.approx(12.93, abs=0.05)
-    assert "edit prompt: edit_agent v2" in (run_dir / "run.log").read_text()
+    assert "edit prompt: edit_agent v3" in (run_dir / "run.log").read_text()
 
 
 def test_edit_reports_rejected_edit(tmp_path: Path, monkeypatch) -> None:

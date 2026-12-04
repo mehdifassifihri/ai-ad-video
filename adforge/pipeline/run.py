@@ -105,7 +105,8 @@ def run_pipeline(
     append_run_log(log, f"run: llm={llm.name} voice={voice.name} video={video.name}")
     outcome = RunOutcome(run_dir)
     rules = rules or []
-    profile = apply_rules(rules, load_profile(brief.format), run_dir, log)
+    base = with_caption_style(load_profile(brief.format), brief)
+    profile = apply_rules(rules, base, run_dir, log)
     planner_rules = [r.rule_text for r in rules if "planner" in r.applies_to]
     editor_rules = [r.rule_text for r in rules if "editor" in r.applies_to]
 
@@ -198,6 +199,7 @@ def run_pipeline(
             voiceover=f"../assets/voice/variant_{i}.wav",
             music=f"../assets/music/{music_src.name}",
             caption_style=profile.name,
+            kinetic=profile.captions.kinetic if edited.timeline.tracks.phrases else None,
         )  # fmt: skip
         dump_timeline(timeline, variants_dir / f"hook_{i}.json")
         _copy_clips(run_dir, library, set(clip_ids))
@@ -281,6 +283,14 @@ def render_variant(
     out = timeline_path.with_suffix(".mp4")
     append_run_log(log, f"render: {timeline_path.name}")
     return render_timeline(timeline, timeline_path.parent, out, log, profile=profile)
+
+
+def with_caption_style(profile: StyleProfile, brief: Brief) -> StyleProfile:
+    """The brief's caption_style, if it sets one, overrides the profile's default."""
+    if brief.caption_style is None or brief.caption_style == profile.captions.caption_style:
+        return profile
+    captions = profile.captions.model_copy(update={"caption_style": brief.caption_style})
+    return profile.model_copy(update={"captions": captions})
 
 
 def apply_rules(rules: list[Rule], base: StyleProfile, run_dir: Path, log: Path) -> StyleProfile:

@@ -1,6 +1,7 @@
 # Style profile: voiceover + b-roll ads.
 # captions: how words look on screen (M2). edit: pacing and rules for the edit agent (M4).
 captions:
+  caption_style: hormozi      # hormozi | kinetic_stack
   font_file: Montserrat-ExtraBold.ttf
   font_name: Montserrat ExtraBold
   font_size: 86
@@ -15,6 +16,16 @@ captions:
   max_gap_s: 0.35              # a longer pause starts a new caption group
   hold_s: 0.3                  # keep the last word up a bit after it is spoken
   center_y: 1250               # px; safe zone is 250..1520
+  kinetic:                     # used when caption_style is kinetic_stack (M10)
+    small_size: 64
+    emphasis_scale: 2.3        # the one emphasis word per phrase
+    line_height: 0.86          # tight, slightly negative leading
+    offset_px: 70              # left/right lines shift sideways
+    max_width_px: 940
+    center_y: 960              # mid-frame; safe zone is 250..1520
+    glow_px: 24
+    accent_color: "#C6FF3D"    # lime accent word
+    strike_color: "#FF2D2D"    # red strike-through
 edit:
   avg_shot_s: 1.8              # target average shot length
   min_shot_s: 0.8

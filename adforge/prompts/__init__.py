@@ -58,3 +58,15 @@ def load_prompt(name: str, **values: object) -> Prompt:
         system=_fill(system, values, name).strip(),
         user=_fill(user, values, name).strip(),
     )
+
+
+def load_fragment(name: str, **values: object) -> str:
+    """A prompt section with no user part (e.g. edit_agent_kinetic.md), placeholders filled."""
+    path = PROMPTS_DIR / f"{name}.md"
+    if not path.is_file():
+        raise PromptError(f"prompt not found: {path}")
+    raw = path.read_text(encoding="utf-8")
+    match = re.match(r"version:\s*(\S+)\s*\n", raw)
+    if not match:
+        raise PromptError(f"prompt '{name}' must start with a 'version: <n>' line")
+    return _fill(raw[match.end() :], values, name).strip()

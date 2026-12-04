@@ -9,9 +9,10 @@ from pathlib import Path
 from adforge.editor.assemble import default_source, snap
 from adforge.models.library import Clip, ClipLibrary
 from adforge.models.plan import Hook
-from adforge.models.profile import StyleProfile
+from adforge.models.profile import KineticStyle, StyleProfile
 from adforge.models.timeline import Timeline
 from adforge.models.transcript import Transcript
+from adforge.render.kinetic import auto_phrases
 from adforge.utils.ffmpeg import run_ffmpeg
 
 ARRESTING_TAGS = {"speed", "energy", "intense", "low angle", "hero", "approach"}
@@ -146,8 +147,12 @@ def build_variant(
     voiceover: str,
     music: str | None,
     caption_style: str,
+    kinetic: KineticStyle | None = None,
 ) -> Timeline:
-    """Hook shots + body shifted by `hook_len` → one validated Timeline."""
+    """Hook shots + body shifted by `hook_len` → one validated Timeline.
+
+    `kinetic`: kinetic_stack captions: the hook gets automatic phrases, the body keeps its own.
+    """
 
     def shift(t: float) -> float:
         return round(t + hook_len, 6)
@@ -166,12 +171,22 @@ def build_variant(
         captions.append(
             {"word": c.word, "start": shift(c.start), "end": shift(c.end), "style": c.style}
         )
+    phrases: list[dict] = []
+    if kinetic is not None and body.tracks.phrases:
+        hook_words = [w for w in hook_transcript.words if w.start < hook_len]
+        phrases = [p.model_dump() for p in auto_phrases(hook_words, kinetic, hook_len)]
+        for p in body.tracks.phrases:
+            data = p.model_dump()
+            data["phrase_id"] = len(phrases)
+            data["start"], data["end"] = shift(p.start), shift(p.end)
+            phrases.append(data)
     return Timeline.model_validate(
         {
             "duration": shift(body.duration),
             "tracks": {
                 "video": video,
                 "captions": captions,
+                "phrases": phrases,
                 "audio": {"voiceover": voiceover, "music": music},
             },
         }

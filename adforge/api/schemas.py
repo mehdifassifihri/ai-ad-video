@@ -26,6 +26,7 @@ class Providers(BaseModel):
 class Meta(BaseModel):
     formats: list[str]
     music_moods: list[str]
+    caption_styles: list[str]
     providers: Providers
     examples: list[ExampleBrief]
 

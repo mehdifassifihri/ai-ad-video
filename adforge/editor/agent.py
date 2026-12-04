@@ -9,15 +9,16 @@ from dataclasses import dataclass, field
 from pydantic import ValidationError
 
 from adforge.editor.assemble import assemble_timeline, default_source, timeline_duration
-from adforge.editor.checks import EditContext, check_edit
+from adforge.editor.checks import EditContext, check_edit, wants_phrases
 from adforge.editor.decision import EditDecision
 from adforge.llm.base import LLMClient
 from adforge.llm.structured import Attempt, StructuredError, format_validation, run_structured
 from adforge.models.library import Clip
 from adforge.models.timeline import Timeline
-from adforge.prompts import Prompt, load_prompt
+from adforge.prompts import Prompt, load_fragment, load_prompt
 
 PROMPT_NAME = "edit_agent"
+CAPTIONS_PROMPT = "edit_agent_kinetic"
 
 __all__ = ["Attempt", "EditError", "EditResult", "build_prompt", "run_edit_agent"]
 
@@ -41,8 +42,16 @@ def build_prompt(ctx: EditContext, corrections: list[str] | None = None) -> Prom
     transcript = "\n".join(
         f"{i} | {w.start:.2f}-{w.end:.2f} | {w.word}" for i, w in enumerate(ctx.transcript.words)
     )
+    caption_section = ""
+    if wants_phrases(ctx.profile):
+        caption_section = load_fragment(
+            CAPTIONS_PROMPT,
+            min_phrase_s=ctx.profile.captions.kinetic.min_phrase_s,
+            min_last_word_s=ctx.profile.captions.kinetic.min_last_word_s,
+        )
     return load_prompt(
         PROMPT_NAME,
+        caption_section=caption_section,
         profile_name=ctx.profile.name,
         avg_shot_s=style.avg_shot_s,
         min_shot_s=style.min_shot_s,

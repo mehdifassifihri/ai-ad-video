@@ -8,6 +8,7 @@ import { BriefForm } from './BriefForm'
 const meta: Meta = {
   formats: ['vo_broll', 'ai_ugc'],
   music_moods: ['energetic', 'upbeat'],
+  caption_styles: ['hormozi', 'kinetic_stack'],
   providers: { llm: 'openai', llm_ready: true, voice: 'elevenlabs', voice_ready: true },
   examples: [{ name: 'running_shoe', brief: {
     product: 'Stride One running shoe', brand: 'Stride', angle: 'Light shoes', format: 'vo_broll',
@@ -27,6 +28,19 @@ describe('BriefForm', () => {
     await user.click(screen.getByLabelText(/Quick preview/))
     await user.click(screen.getByRole('button', { name: 'Yes, make the ads' }))
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ product: 'Stride One running shoe', cta: 'Tap the link' }), true)
+  })
+
+  it('sends the chosen caption style (empty = profile default)', async () => {
+    const onSubmit = vi.fn(async () => {})
+    renderWithApp(<BriefForm meta={meta} onSubmit={onSubmit} />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'running shoe' }))
+    const select = screen.getByLabelText(/Caption style/)
+    expect(select).toHaveValue('')
+    await user.selectOptions(select, 'kinetic_stack')
+    await user.click(screen.getByRole('button', { name: 'Make 5 ads' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, make the ads' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ caption_style: 'kinetic_stack' }), false)
   })
 
   it('shows field errors from the API next to their fields', async () => {

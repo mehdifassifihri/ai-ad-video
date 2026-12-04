@@ -1,5 +1,6 @@
 # Style profile: AI UGC (talking-head) ads. Softer, lowercase captions under the face.
 captions:
+  caption_style: hormozi      # hormozi | kinetic_stack
   font_file: Montserrat-ExtraBold.ttf
   font_name: Montserrat ExtraBold
   font_size: 72
@@ -14,6 +15,16 @@ captions:
   max_gap_s: 0.35
   hold_s: 0.3
   center_y: 1380
+  kinetic:                     # used when caption_style is kinetic_stack (M10)
+    small_size: 64
+    emphasis_scale: 2.3        # the one emphasis word per phrase
+    line_height: 0.86          # tight, slightly negative leading
+    offset_px: 70              # left/right lines shift sideways
+    max_width_px: 940
+    center_y: 1180             # below the face; safe zone is 250..1520
+    glow_px: 24
+    accent_color: "#C6FF3D"    # lime accent word
+    strike_color: "#FF2D2D"    # red strike-through
 edit:
   avg_shot_s: 3.0              # calmer, talking-head rhythm
   min_shot_s: 1.5

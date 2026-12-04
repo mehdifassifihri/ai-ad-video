@@ -47,6 +47,7 @@ class LoudnessReport(BaseModel):
 CheckName = Literal[
     "loudness", "true_peak", "duration", "format",
     "captions_match", "caption_safe_zone", "repeated_footage",
+    "caption_min_size", "phrase_duration", "phrase_overlap",
 ]  # fmt: skip
 Status = Literal["passed", "fixed", "needs_attention"]
 STATUS_ORDER: dict[str, int] = {"passed": 0, "fixed": 1, "needs_attention": 2}

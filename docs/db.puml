@@ -1,0 +1,64 @@
+@startuml adforge_memory_db
+!theme plain
+hide circle
+skinparam linetype ortho
+skinparam roundcorner 6
+skinparam class {
+  BackgroundColor<<table>> #FFFFFF
+  BorderColor<<table>> #333333
+  BackgroundColor<<files>> #F2F2F2
+  BorderColor<<files>> #999999
+  FontColor<<files>> #555555
+}
+
+title adforge — correction memory (memory.sqlite)
+
+entity "rules" as rules <<table>> {
+  * id : INTEGER <<PK, AUTOINCREMENT>>
+  --
+  * scope : TEXT  <<CHECK in ('brand','format','global')>>
+  * scope_value : TEXT  = ''
+  * rule_text : TEXT
+  * applies_to : TEXT  = '[]'   <<JSON list: planner | editor | style>>
+  * style_changes : TEXT  = '{}' <<JSON: e.g. {"captions.font_size": 104}>>
+  * active : INTEGER  = 1        <<0 = turned off, never deleted>>
+  * created_at : TEXT            <<ISO date-time>>
+  * source_run : TEXT  = ''      <<run folder the rule came from>>
+}
+
+entity "reviews" as reviews <<table>> {
+  * id : INTEGER <<PK, AUTOINCREMENT>>
+  --
+  * run : TEXT                   <<run folder name>>
+  * variant : TEXT               <<e.g. hook_2>>
+  * decision : TEXT  <<CHECK in ('approved','rejected')>>
+  * note : TEXT  = ''
+  * created_at : TEXT            <<ISO date-time>>
+}
+
+entity "run folder\nruns/<YYYYMMDD-HHMMSS>-<slug>/" as run <<files>> {
+  name : folder name  <<natural key>>
+  --
+  brief.json, plan.json
+  profile.yaml, rules_applied.json
+  variants/hook_N.{json,mp4,qa.json}
+  qa_report.json, run.log
+}
+
+reviews }o..|| run : "run = folder name\n(no FK)"
+rules }o..o| run : "source_run = folder name\n(no FK, may be '')"
+rules }o..o{ run : "applied at run time\n(copied to rules_applied.json)"
+
+note right of reviews
+  Append-only history: the latest row per
+  (run, variant) is the current decision.
+  Approve also copies the MP4 to exports/.
+end note
+
+note bottom of rules
+  A rule matches a brief when
+  scope = 'global', or 'brand' with scope_value = brief.brand,
+  or 'format' with scope_value = brief.format; and active = 1.
+  style_changes are limited to an allowlist (memory/style.py).
+end note
+@enduml

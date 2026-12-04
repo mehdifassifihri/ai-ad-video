@@ -45,6 +45,37 @@ uv run python -m adforge.cli render fixtures/timelines/sample_captioned.json
 
 Every step writes a plain JSON file, so a misheard word can be fixed by hand before rendering.
 
+### Kinetic stacked captions (`kinetic_stack`)
+
+A second caption style, modelled on `fixtures/reference/*.png`: short phrases stacked over 2–3
+lines, one emphasis word about 2.3× bigger, lowercase Inter Tight with a soft glow, an optional
+lime accent word and an optional animated red strike-through. Words pop in at their spoken time.
+Hormozi stays the default.
+
+Setup (once; needs Node.js 20+):
+
+```
+cd captions_remotion && npm install
+uv run python -m adforge.cli doctor          # "[ok] Remotion ..."
+```
+
+Use it per run (`--caption-style kinetic_stack`, or `"caption_style"` in the brief, or the
+"Caption style" select on New ad), or as a format's default (`captions.caption_style` in
+`adforge/profiles/*.yaml`; sizes and colors under `captions.kinetic`):
+
+```
+uv run python -m adforge.cli run fixtures/briefs/running_shoe.json --caption-style kinetic_stack
+```
+
+How it works: the edit agent groups the body's words into phrases and picks the emphasis word,
+accent and strike (hooks are grouped by code). They go into the timeline as `tracks.phrases`.
+Python lays every line out with the TTFs in `fixtures/fonts/` (written to
+`<variant>.captions_props.json`). Remotion (`captions_remotion/`) draws only the captions as a
+transparent ProRes 4444 overlay, and FFmpeg composites it on the cut video. QA checks the safe
+zone, the smallest text size, ≥ 0.6 s per phrase and no overlapping phrases. Remotion loads Inter
+Tight from Google Fonts, so a kinetic render needs internet. Preview the component with
+`cd captions_remotion && npm run studio`.
+
 ## Audio mix
 
 A timeline's `audio` track mixes the voiceover, music and sound effects:
@@ -188,6 +219,8 @@ uv run python -m adforge.cli approve runs/<id> 2   # export hook 2
 ```
 uv run ruff check . && uv run pytest
 cd web && npm run lint && npm run typecheck && npm test && npm run build
+cd captions_remotion && npm run typecheck && npm run lint
+uv run pytest -m remotion         # opt-in: one real Remotion overlay render
 uv run python -m adforge.cli --help
 ```
 

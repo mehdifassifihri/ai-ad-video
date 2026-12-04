@@ -15,6 +15,7 @@ from adforge.models.qa import QAItem
 from adforge.models.timeline import Canvas, CaptionWord, Timeline
 from adforge.models.transcript import Word
 from adforge.render.captions import SAFE_BOTTOM_PX, SAFE_TOP_PX, write_ass
+from adforge.render.kinetic import InkBox, layout, phrase_boxes
 from adforge.render.pipeline import caption_profile
 from adforge.transcribe.base import Transcriber, spoken_token
 from adforge.utils.ffmpeg import run_ffmpeg
@@ -120,6 +121,8 @@ def check_safe_zone(timeline: Timeline, profile: StyleProfile | None = None) -> 
     captions = timeline.tracks.captions
     if not captions:
         return QAItem(check="caption_safe_zone", passed=True, skipped=True, detail="no captions")
+    if timeline.tracks.phrases:
+        return kinetic_checks(timeline, profile)[0]
     profile = caption_profile(timeline, profile)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -128,3 +131,75 @@ def check_safe_zone(timeline: Timeline, profile: StyleProfile | None = None) -> 
         ass = write_ass(captions, profile.captions, timeline.canvas, work / "captions.ass")
         ink = caption_ink(ass, work / "fonts", timeline.duration, timeline.canvas)
     return safe_zone_item(ink, timeline.canvas)
+
+
+KINETIC_CHECKS = ("caption_min_size", "phrase_duration", "phrase_overlap")
+
+
+def kinetic_boxes(timeline: Timeline, profile: StyleProfile | None = None) -> list[InkBox]:
+    style = caption_profile(timeline, profile).captions.kinetic
+    return phrase_boxes(layout(timeline, style, check=False), style)
+
+
+def kinetic_checks(timeline: Timeline, profile: StyleProfile | None = None) -> list[QAItem]:
+    """caption_safe_zone, caption_min_size, phrase_duration, phrase_overlap for kinetic_stack.
+
+    Measured on the exact layout the overlay is drawn from (Pillow + the Inter Tight TTFs).
+    """
+    style = caption_profile(timeline, profile).captions.kinetic
+    fps = timeline.canvas.fps
+    boxes = kinetic_boxes(timeline, profile)
+    limit_top, limit_bottom = SAFE_TOP_PX, timeline.canvas.height - SAFE_BOTTOM_PX
+
+    def at(box: InkBox) -> float:
+        return round(box.start_frame / fps, 2)
+
+    outside = [b for b in boxes if b.top < limit_top or b.bottom > limit_bottom]
+    top, bottom = min(b.top for b in boxes), max(b.bottom for b in boxes)
+    safe = QAItem(
+        check="caption_safe_zone",
+        passed=not outside,
+        detail=f"phrases drawn at y={top:.0f}..{bottom:.0f} px (safe zone {limit_top}.."
+        f"{limit_bottom})" + (f"; phrase {outside[0].phrase_id} outside" if outside else ""),
+        timestamp=at(outside[0]) if outside else None,
+    )
+    small = [b for b in boxes if b.min_size < style.min_font_px]
+    smallest = min(boxes, key=lambda b: b.min_size)
+    size = QAItem(
+        check="caption_min_size",
+        passed=not small,
+        detail=f"smallest text {smallest.min_size} px (minimum {style.min_font_px} px)"
+        + (f"; phrase {small[0].phrase_id} is too small" if small else ""),
+        timestamp=at(small[0]) if small else None,
+    )
+    min_frames = round(style.min_phrase_s * fps) - 1  # one frame of rounding
+    short = [b for b in boxes if b.end_frame - b.start_frame < min_frames]
+    duration = QAItem(
+        check="phrase_duration",
+        passed=not short,
+        detail=f"every phrase on screen >= {style.min_phrase_s} s"
+        if not short
+        else f"{len(short)} phrase(s) on screen < {style.min_phrase_s} s, first: phrase "
+        f"{short[0].phrase_id} ({(short[0].end_frame - short[0].start_frame) / fps:.2f} s)",
+        timestamp=at(short[0]) if short else None,
+    )
+    clashes = [b for a, b in zip(boxes, boxes[1:], strict=False) if b.start_frame < a.end_frame]
+    overlap = QAItem(
+        check="phrase_overlap",
+        passed=not clashes,
+        detail=f"{len(boxes)} phrases, none overlapping"
+        if not clashes
+        else f"phrase {clashes[0].phrase_id} starts before the previous one ends",
+        timestamp=at(clashes[0]) if clashes else None,
+    )
+    return [safe, size, duration, overlap]
+
+
+def check_kinetic(timeline: Timeline, profile: StyleProfile | None = None) -> list[QAItem]:
+    """The three kinetic-only checks (caption_safe_zone is reported by check_safe_zone)."""
+    if not timeline.tracks.phrases:
+        return [
+            QAItem(check=c, passed=True, skipped=True, detail="hormozi caption style")
+            for c in KINETIC_CHECKS
+        ]
+    return kinetic_checks(timeline, profile)[1:]

@@ -6,7 +6,7 @@ import pytest
 from adforge.models.profile import load_profile
 from adforge.models.timeline import Canvas, Timeline, load_timeline
 from adforge.models.transcript import Word
-from adforge.qa.captions import caption_ink, caption_mismatches, safe_zone_item
+from adforge.qa.captions import KINETIC_CHECKS, caption_ink, caption_mismatches, safe_zone_item
 from adforge.qa.media import check_duration, check_format, check_loudness
 from adforge.qa.repeats import find_repeats, timeline_repeats
 from adforge.qa.run import run_qa
@@ -158,8 +158,10 @@ def test_clean_ad_passes_every_check(tmp_path: Path) -> None:
     assert {i.check for i in report.items} == {
         "loudness", "true_peak", "duration", "format",
         "captions_match", "caption_safe_zone", "repeated_footage",
+        "caption_min_size", "phrase_duration", "phrase_overlap",
     }  # fmt: skip
-    assert not any(i.skipped for i in report.items)
+    skipped = {i.check: i.detail for i in report.items if i.skipped}
+    assert skipped == dict.fromkeys(KINETIC_CHECKS, "hormozi caption style")
 
 
 def test_video_only_runs_file_checks(tmp_path: Path) -> None:
@@ -168,7 +170,8 @@ def test_video_only_runs_file_checks(tmp_path: Path) -> None:
     report = run_qa(video)
     assert report.passed
     assert sorted(i.check for i in report.items if i.skipped) == [
-        "caption_safe_zone", "captions_match", "repeated_footage"
+        "caption_min_size", "caption_safe_zone", "captions_match", "phrase_duration",
+        "phrase_overlap", "repeated_footage",
     ]  # fmt: skip
 
 

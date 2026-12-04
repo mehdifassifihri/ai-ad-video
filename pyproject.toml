@@ -47,5 +47,8 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q -m 'not whisper'"
-markers = ["whisper: runs the real faster-whisper model (slow, downloads it once)"]
+addopts = "-q -m 'not whisper and not remotion'"
+markers = [
+    "whisper: runs the real faster-whisper model (slow, downloads it once)",
+    "remotion: renders a real caption overlay with Remotion (needs captions_remotion/node_modules)",
+]

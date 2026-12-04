@@ -128,3 +128,55 @@ def test_brief_to_variants_and_rerender(tmp_path: Path, monkeypatch: pytest.Monk
     assert again.exit_code == 0, again.output
     assert _md5(first) == before
     assert "QA: passed" in again.output
+
+
+def kinetic_body_edit() -> str:
+    """body_edit() + phrases of 4 words (1.6 s each) over the fake body voice."""
+    tokens = " ".join(good_plan()["script"]).split()
+    edit = json.loads(body_edit())
+    edit["phrases"] = []
+    for i in range(0, len(tokens), 4):
+        chunk = tokens[i : i + 4]
+        lines = [{"text": " ".join(chunk[:-1]), "align": "left"}] if len(chunk) > 1 else []
+        edit["phrases"].append(
+            {"start_word": i, "lines": [*lines, {"text": chunk[-1], "role": "emphasis"}]}
+        )
+    edit["phrases"][1]["effect"] = "strike"
+    return json.dumps(edit)
+
+
+def test_kinetic_stack_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import adforge.assets.voice.factory as voice_factory
+    import adforge.llm.factory as llm_factory
+    from adforge.assets.voice.fake import FakeVoice
+    from adforge.llm.fake import FakeLLMClient
+
+    llm = FakeLLMClient([json.dumps(good_plan()), kinetic_body_edit()])
+    monkeypatch.setattr(llm_factory, "get_llm_client", lambda: llm)
+    monkeypatch.setattr(voice_factory, "get_voice_provider", FakeVoice)
+    monkeypatch.setattr(factory, "qa_transcriber", CaptionEcho)
+    monkeypatch.setenv("ADFORGE_OVERLAY", "fake")  # no Node in tests
+
+    runner = CliRunner()
+    args = ["run", str(BRIEF_PATH), "--runs-dir", str(tmp_path / "runs"), "--variants", "1"]
+    result = runner.invoke(app, [*args, "--caption-style", "kinetic_stack"])
+    assert result.exit_code == 0, result.output
+    assert "# Captions: kinetic_stack phrases" in llm.requests[1]["system"]
+    (run_dir,) = (tmp_path / "runs").iterdir()
+    assert load_profile_file(run_dir / "profile.yaml").captions.caption_style == "kinetic_stack"
+    tl = load_timeline(run_dir / "variants" / "hook_1.json")
+    body = load_timeline(run_dir / "body" / "timeline.json")
+    assert len(tl.tracks.phrases) > len(body.tracks.phrases) > 10  # hook phrases come first
+    assert any(p.effect == "strike" for p in tl.tracks.phrases)
+    assert (run_dir / "variants" / "hook_1.captions_props.json").is_file()
+    assert not (run_dir / "variants" / "hook_1.captions.ass").exists()
+    report = json.loads((run_dir / "variants" / "hook_1.qa.json").read_text())
+    checks = {i["check"]: i for i in report["items"]}
+    for name in ("caption_safe_zone", "caption_min_size", "phrase_duration", "phrase_overlap"):
+        assert checks[name]["passed"] and not checks[name]["skipped"], checks[name]
+    assert report["status"] == "passed", report
+
+    before = _md5(run_dir / "variants" / "hook_1.mp4")
+    again = runner.invoke(app, ["rerender", str(run_dir), "--variants", "1"])
+    assert again.exit_code == 0, again.output
+    assert _md5(run_dir / "variants" / "hook_1.mp4") == before

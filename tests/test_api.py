@@ -41,6 +41,7 @@ def test_meta_lists_examples_and_hides_keys(client: TestClient, monkeypatch) -> 
     monkeypatch.setenv("ADFORGE_LLM", "openai")
     body = client.get("/api/meta").json()
     assert body["formats"] == ["vo_broll", "ai_ugc"] and "upbeat" in body["music_moods"]
+    assert body["caption_styles"] == ["hormozi", "kinetic_stack"]
     assert body["providers"]["llm"] == "openai" and body["providers"]["llm_ready"] is True
     assert {e["name"] for e in body["examples"]} >= {"running_shoe", "running_shoe_ugc"}
     assert "sk-test-secret" not in json.dumps(body)

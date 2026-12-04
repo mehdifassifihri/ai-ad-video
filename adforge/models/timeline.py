@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Literal, Self
 
@@ -73,6 +74,51 @@ class CaptionWord(_Strict):
     style: str = "vo_broll"  # name of the style profile
 
 
+def phrase_token(word: str) -> str:
+    """Compare-friendly word: lowercase letters/digits only ("Don't," → "dont")."""
+    return re.sub(r"[^a-z0-9]", "", word.lower())
+
+
+def line_tokens(text: str) -> list[str]:
+    return [t for t in (phrase_token(w) for w in text.split()) if t]
+
+
+class PhraseLine(_Strict):
+    text: str = Field(min_length=1)
+    role: Literal["small", "emphasis"] = "small"
+    align: Literal["left", "center", "right"] = "center"
+
+
+class CaptionPhrase(_Strict):
+    """A kinetic caption: 1-3 stacked lines; words still pop in at their own timings."""
+
+    phrase_id: int = Field(ge=0)
+    start: float = Field(ge=0.0)
+    end: float
+    lines: list[PhraseLine] = Field(min_length=1, max_length=3)
+    accent_word: str | None = None  # drawn in the accent color (lime)
+    effect: Literal["none", "strike"] = "none"  # strike: animated line through the emphasis
+
+    @property
+    def tokens(self) -> list[str]:
+        return [t for line in self.lines for t in line_tokens(line.text)]
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if self.end <= self.start:
+            raise ValueError(f"phrase {self.phrase_id}: end must be after start")
+        if sum(line.role == "emphasis" for line in self.lines) > 1:
+            raise ValueError(f"phrase {self.phrase_id}: at most one emphasis line")
+        if self.accent_word is not None:
+            accent = phrase_token(self.accent_word)
+            if not accent or accent not in self.tokens:
+                raise ValueError(
+                    f"phrase {self.phrase_id}: accent_word '{self.accent_word}' is not in "
+                    "the phrase"
+                )
+        return self
+
+
 class SfxCue(_Strict):
     path: str
     at: float = Field(ge=0.0)
@@ -105,6 +151,7 @@ class Overlay(_Strict):
 class Tracks(_Strict):
     video: list[VideoSegment] = Field(min_length=1)
     captions: list[CaptionWord] = Field(default_factory=list)
+    phrases: list[CaptionPhrase] = Field(default_factory=list)  # set = kinetic_stack captions
     audio: AudioTrack = Field(default_factory=AudioTrack)
     overlays: list[Overlay] = Field(default_factory=list)
 
@@ -136,6 +183,7 @@ class Timeline(_Strict):
             )
         if segments[0].transition.type != "cut":
             raise ValueError("tracks.video[0]: the first segment cannot have a crossfade")
+        self._check_phrases()
         for i, cue in enumerate(self.tracks.audio.sfx):
             if cue.at >= self.duration:
                 raise ValueError(
@@ -143,6 +191,49 @@ class Timeline(_Strict):
                     f"({self.duration:.2f} s)"
                 )
         return self
+
+    def _check_phrases(self) -> None:
+        phrases, captions = self.tracks.phrases, self.tracks.captions
+        if not phrases:
+            return
+        said = [phrase_token(c.word) for c in captions if phrase_token(c.word)]
+        shown = [t for p in phrases for t in p.tokens]
+        if said != shown:
+            at = next(
+                (i for i, (a, b) in enumerate(zip(said, shown, strict=False)) if a != b),
+                min(len(said), len(shown)),
+            )
+            raise ValueError(
+                "tracks.phrases must show every caption word once, in order: "
+                f"word {at} is '{said[at] if at < len(said) else '(none)'}' but phrases show "
+                f"'{shown[at] if at < len(shown) else '(none)'}'"
+            )
+        for i, (phrase, words) in enumerate(
+            zip(phrases, phrase_words(phrases, captions), strict=True)
+        ):
+            if words and phrase.start > words[0].start + TIME_TOLERANCE_S:
+                raise ValueError(
+                    f"tracks.phrases[{i}]: starts at {phrase.start:.2f} after its first word "
+                    f"({words[0].start:.2f})"
+                )
+            if i and phrase.start < phrases[i - 1].end - TIME_TOLERANCE_S:
+                raise ValueError(
+                    f"tracks.phrases[{i}]: starts at {phrase.start:.2f} before the previous "
+                    f"phrase ends ({phrases[i - 1].end:.2f})"
+                )
+
+
+def phrase_words(
+    phrases: list[CaptionPhrase], captions: list[CaptionWord]
+) -> list[list[CaptionWord]]:
+    """The caption words of each phrase, in order (assumes the timeline validated)."""
+    spoken = [c for c in captions if phrase_token(c.word)]
+    out, k = [], 0
+    for phrase in phrases:
+        n = len(phrase.tokens)
+        out.append(spoken[k : k + n])
+        k += n
+    return out
 
 
 def load_timeline(path: Path) -> Timeline:

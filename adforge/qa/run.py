@@ -7,13 +7,13 @@ from pathlib import Path
 from adforge.models.profile import StyleProfile
 from adforge.models.qa import QAItem, QAReport
 from adforge.models.timeline import Timeline
-from adforge.qa.captions import check_captions_match, check_safe_zone
+from adforge.qa.captions import KINETIC_CHECKS, check_captions_match, check_kinetic, check_safe_zone
 from adforge.qa.media import check_duration, check_format, check_loudness
 from adforge.qa.repeats import find_repeats, repeats_item
 from adforge.transcribe.base import Transcriber
 from adforge.utils.ffmpeg import append_run_log, probe
 
-TIMELINE_CHECKS = ("captions_match", "caption_safe_zone", "repeated_footage")
+TIMELINE_CHECKS = ("captions_match", "caption_safe_zone", "repeated_footage", *KINETIC_CHECKS)
 
 
 def run_qa(
@@ -43,6 +43,7 @@ def run_qa(
         else:
             items.append(check_captions_match(video, timeline, transcriber))
         items.append(check_safe_zone(timeline, profile))
+        items += check_kinetic(timeline, profile)
         items.append(repeats_item(find_repeats(video, timeline, base_dir), timeline))
     report = QAReport(video=video.name, items=items)
     report.status = "passed" if report.passed else "needs_attention"

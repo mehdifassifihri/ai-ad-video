@@ -23,6 +23,9 @@ class Brief(BaseModel):
         default_factory=list, description="spoken words that count as product mentions"
     )
     music_mood: str = "upbeat"
+    caption_style: Literal["hormozi", "kinetic_stack"] | None = Field(
+        default=None, description="caption look; empty = the format's style profile default"
+    )
 
     @property
     def mention_terms(self) -> list[str]:

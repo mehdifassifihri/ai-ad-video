@@ -8,6 +8,11 @@ type Props = {
 }
 
 /** Brief form; field errors from the API (422) are shown next to their fields. */
+const CAPTION_STYLE_LABELS: Record<string, string> = {
+  hormozi: 'Hormozi (bold word-by-word)',
+  kinetic_stack: 'Kinetic stack (stacked phrases)',
+}
+
 export function BriefForm({ meta, onSubmit }: Props) {
   const [brief, setBrief] = useState<Brief>(EMPTY_BRIEF)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -78,6 +83,15 @@ export function BriefForm({ meta, onSubmit }: Props) {
           </select>
         ))}
       </div>
+      {field('caption_style', 'Caption style', (
+        <select className="field" value={brief.caption_style ?? ''}
+          onChange={(e) => set('caption_style', (e.target.value || null) as Brief['caption_style'])}>
+          <option value="">Profile default (hormozi)</option>
+          {(meta?.caption_styles ?? ['hormozi', 'kinetic_stack']).map((c) => (
+            <option key={c} value={c}>{CAPTION_STYLE_LABELS[c] ?? c}</option>
+          ))}
+        </select>
+      ), 'hormozi: bold word-by-word · kinetic stack: stacked phrases with one big word')}
       {field('cta', 'Call to action', <input className="field" value={brief.cta} onChange={(e) => set('cta', e.target.value)} placeholder="Tap the link and get yours today" />)}
       {field('product_terms', 'Product terms', (
         <input className="field" value={(brief.product_terms ?? []).join(', ')}

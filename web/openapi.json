@@ -524,6 +524,22 @@
             "type": "string",
             "title": "Music Mood",
             "default": "upbeat"
+          },
+          "caption_style": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "hormozi",
+                  "kinetic_stack"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption Style",
+            "description": "caption look; empty = the format's style profile default"
           }
         },
         "additionalProperties": false,
@@ -683,6 +699,13 @@
             "type": "array",
             "title": "Music Moods"
           },
+          "caption_styles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Caption Styles"
+          },
           "providers": {
             "$ref": "#/components/schemas/Providers"
           },
@@ -698,6 +721,7 @@
         "required": [
           "formats",
           "music_moods",
+          "caption_styles",
           "providers",
           "examples"
         ],
@@ -790,7 +814,10 @@
               "format",
               "captions_match",
               "caption_safe_zone",
-              "repeated_footage"
+              "repeated_footage",
+              "caption_min_size",
+              "phrase_duration",
+              "phrase_overlap"
             ],
             "title": "Check"
           },

@@ -67,6 +67,16 @@ def doctor() -> None:
     for key in ENV_KEYS:
         status = "[set]    " if os.environ.get(key) else "[unset]  "
         typer.echo(f"{status} {key}")
+    from adforge.render.overlay.remotion import PROJECT_DIR, remotion_ready
+
+    if remotion_ready():
+        typer.echo("[ok]      Remotion (captions_remotion/): kinetic_stack captions can render")
+    else:
+        node = "found" if shutil.which("node") else "missing (brew install node)"
+        typer.echo(
+            f"[missing] Remotion for kinetic_stack captions (optional): node {node}; then "
+            f"`cd {PROJECT_DIR.name} && npm install`"
+        )
     if not os.environ.get("ANTHROPIC_API_KEY"):
         ant = "found" if shutil.which("ant") else "not installed (brew install anthropics/tap/ant)"
         typer.echo(
@@ -366,19 +376,25 @@ def run(
     library: Annotated[
         Path, typer.Option(exists=True, dir_okay=False, help="Clip library index.")
     ] = DEFAULT_LIBRARY,
+    caption_style: Annotated[
+        str | None, typer.Option(help="hormozi | kinetic_stack (overrides the brief/profile).")
+    ] = None,
 ) -> None:
     """Brief → plan → voice → clips + music → edit → 5 finished ads (runs/<id>/variants/)."""
     from adforge.assets.voice.base import VoiceError
     from adforge.llm import LLMError
     from adforge.llm.structured import StructuredError
     from adforge.memory.style import StyleChangeError
-    from adforge.models.brief import load_brief
+    from adforge.models.brief import Brief, load_brief
     from adforge.models.library import LibraryError
     from adforge.pipeline import factory
+    from adforge.render.overlay import OverlayError
 
     only = _parse_variants(variants)
     try:
         parsed = load_brief(brief)
+        if caption_style is not None:
+            parsed = Brief.model_validate({**parsed.model_dump(), "caption_style": caption_style})
         outcome = factory.start_run(
             parsed, brief.stem, runs_dir, only, library,
             progress=lambda stage: typer.echo(f"… {stage}", err=True),
@@ -406,6 +422,9 @@ def run(
     except FFmpegError as exc:
         typer.echo(f"FFmpeg failed: {exc}", err=True)
         raise typer.Exit(code=1) from None
+    except OverlayError as exc:
+        typer.echo(f"Caption overlay failed: {exc}", err=True)
+        raise typer.Exit(code=1) from None
 
     typer.echo(f"run: {outcome.run_dir}")
     for line in outcome.report_lines:
@@ -428,6 +447,7 @@ def rerender(
 ) -> None:
     """Re-render a run's variants from its folder alone (no API calls)."""
     from adforge.pipeline.run import rerender_run
+    from adforge.render.overlay import OverlayError
 
     try:
         outs, qa = rerender_run(run_dir, _parse_variants(variants), _qa_transcriber())
@@ -439,6 +459,9 @@ def rerender(
         raise typer.Exit(code=2) from None
     except FFmpegError as exc:
         typer.echo(f"FFmpeg failed: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+    except OverlayError as exc:
+        typer.echo(f"Caption overlay failed: {exc}", err=True)
         raise typer.Exit(code=1) from None
     for out in outs:
         typer.echo(f"{out}\n  QA: {_qa_summary(qa.variants[out.stem])}")

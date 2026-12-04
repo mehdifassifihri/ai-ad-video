@@ -231,6 +231,11 @@ export interface components {
              * @default upbeat
              */
             music_mood: string;
+            /**
+             * Caption Style
+             * @description caption look; empty = the format's style profile default
+             */
+            caption_style?: ("hormozi" | "kinetic_stack") | null;
         };
         /** ExampleBrief */
         ExampleBrief: {
@@ -290,6 +295,8 @@ export interface components {
             formats: string[];
             /** Music Moods */
             music_moods: string[];
+            /** Caption Styles */
+            caption_styles: string[];
             providers: components["schemas"]["Providers"];
             /** Examples */
             examples: components["schemas"]["ExampleBrief"][];
@@ -328,7 +335,7 @@ export interface components {
              * Check
              * @enum {string}
              */
-            check: "loudness" | "true_peak" | "duration" | "format" | "captions_match" | "caption_safe_zone" | "repeated_footage";
+            check: "loudness" | "true_peak" | "duration" | "format" | "captions_match" | "caption_safe_zone" | "repeated_footage" | "caption_min_size" | "phrase_duration" | "phrase_overlap";
             /** Passed */
             passed: boolean;
             /**

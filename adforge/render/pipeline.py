@@ -14,6 +14,9 @@ from adforge.models.profile import ProfileError, StyleProfile, load_profile
 from adforge.models.timeline import Timeline, dump_timeline, load_timeline
 from adforge.render.audio import SAMPLE_RATE, render_audio
 from adforge.render.captions import check_safe_zone, write_ass
+from adforge.render.kinetic import layout, props_file, write_props
+from adforge.render.overlay import get_overlay_renderer
+from adforge.render.overlay.base import CaptionOverlayRenderer
 from adforge.render.video import (
     BITEXACT_FLAGS,
     SourceError,
@@ -94,10 +97,13 @@ def render_timeline(
     log_path: Path | None = None,
     keep_work: bool = False,
     profile: StyleProfile | None = None,
+    overlay_renderer: CaptionOverlayRenderer | None = None,
 ) -> Path:
     """Render a validated timeline whose relative paths resolve against `base_dir`.
 
     `profile` replaces the built-in profile of the same name (a run's rules-applied profile).
+    Timelines with `tracks.phrases` get kinetic_stack captions: a transparent overlay
+    (`overlay_renderer`, default from ADFORGE_OVERLAY) composited on the cut video.
     """
     out = out.resolve()  # the final encode runs with cwd=out.parent
     fps = timeline.canvas.fps
@@ -113,12 +119,18 @@ def render_timeline(
 
     audio_wav = render_audio(timeline, base_dir, work, log_path)
     video_graph, vout = assemble_filter(plans, fps)
-    if timeline.tracks.captions:
+    inputs = [*seg_files, audio_wav]
+    if timeline.tracks.phrases:
+        overlay = _render_overlay(timeline, out, work, log_path, profile, overlay_renderer)
+        inputs.append(overlay)
+        video_graph += f";{vout}[{len(inputs) - 1}:v]overlay=0:0:format=auto[vcap]"
+        vout = "[vcap]"
+    elif timeline.tracks.captions:
         video_graph += ";" + _prepare_captions(timeline, out, vout, log_path, profile)
         vout = "[vcap]"
 
     args: list[str] = []
-    for f in [*seg_files, audio_wav]:
+    for f in inputs:
         args += ["-i", str(f)]
     args += [
         "-filter_complex", video_graph,
@@ -173,6 +185,25 @@ def _prepare_captions(
     write_ass(timeline.tracks.captions, style, timeline.canvas, out_dir / name)
     append_run_log(log_path, f"captions: {len(timeline.tracks.captions)} words, '{profile.name}'")
     return f"{vin}subtitles=filename={name}:fontsdir=fonts[vcap]"
+
+
+def _render_overlay(
+    timeline: Timeline,
+    out: Path,
+    work: Path,
+    log_path: Path | None,
+    profile: StyleProfile | None,
+    renderer: CaptionOverlayRenderer | None,
+) -> Path:
+    """kinetic_stack: layout → <name>.captions_props.json (kept) → transparent .mov (in work/)."""
+    style = caption_profile(timeline, profile).captions.kinetic
+    props = layout(timeline, style)
+    props_path = write_props(props, out.parent / props_file(out))
+    renderer = renderer or get_overlay_renderer()
+    append_run_log(
+        log_path, f"captions: {len(timeline.tracks.phrases)} kinetic phrases ({renderer.name})"
+    )
+    return renderer.render(props, props_path, work / f"{out.stem}.captions.mov", log_path)
 
 
 def _note_unrendered_tracks(timeline: Timeline, log_path: Path | None) -> None:

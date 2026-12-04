@@ -1,0 +1,25 @@
+{
+  "name": "adforge-captions-remotion",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "kinetic_stack captions as a transparent overlay (rendered by adforge, composited with FFmpeg)",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:sample": "remotion render src/index.ts Captions out/sample.mov --codec=prores --prores-profile=4444 --pixel-format=yuva444p10le --image-format=png",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "@remotion/google-fonts": "4.0.548",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "oxlint": "^1.96.0",
+    "typescript": "~7.0.2"
+  }
+}

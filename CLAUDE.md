@@ -21,7 +21,7 @@ Read `IMPLEMENTATION_PLAN.md` before starting any task. Work on **one milestone 
 - `fastapi` + `uvicorn` for the local API, `sqlite3` for correction memory
 - Web app (`web/`): Vite + React + TypeScript + Tailwind v4, react-query, Vitest, oxlint
 - `pytest` for tests, `ruff` for lint/format
-- Remotion and Higgsfield are **out of scope for v1** — add them later behind the adapter interfaces.
+- Remotion (`captions_remotion/`) renders ONLY the kinetic_stack caption overlay (M10), behind `CaptionOverlayRenderer`; Python does the layout. Higgsfield is **out of scope for v1**.
 
 ## Folder structure
 ```
@@ -48,7 +48,9 @@ agentic-ad-editor/
 │   └── cli.py              # `adforge run brief.json`, `adforge render timeline.json`, ...
 ├── adforge/api/            # FastAPI app over the pipeline (127.0.0.1 only)
 ├── web/                    # React front end (Vite); types generated from the API schema
+├── captions_remotion/      # Remotion (Node): kinetic_stack captions as a transparent overlay
 ├── fixtures/               # test clips, test VO, test music, sample briefs, sample timelines
+│   └── fonts/              # Inter Tight Bold/ExtraBold TTFs (kinetic layout + QA, offline)
 ├── runs/                   # outputs, one folder per run (gitignored)
 └── tests/
 ```
@@ -59,6 +61,7 @@ agentic-ad-editor/
 - **Timeline**: canvas (1080×1920, 30 fps), duration, tracks:
   - `video`: [{start, end, source, in_point, zoom_from, zoom_to, transition}]
   - `captions`: [{word, start, end, style}] (word-level, from Whisper)
+  - `phrases`: [{phrase_id, start, end, lines[{text, role, align}], accent_word, effect}] (kinetic_stack only; empty = Hormozi)
   - `audio`: voiceover path, music path, music_ducking_db, sfx [{path, at}]
   - `overlays`: [{text|image, start, end, position}]
 - **QAReport**: list of {check, passed, severity, detail, timestamp}
@@ -78,7 +81,7 @@ This folder must contain everything needed to re-render without calling any API.
 6. Captions stay inside the safe zone: not in the top 250 px or bottom 400 px of a 1920 px frame.
 7. Keep functions small and typed. Log every FFmpeg command to `run.log`.
 8. No secrets in code or commits. Read keys from `.env`.
-9. After finishing a task: run `ruff check . && pytest` (and in `web/`: `npm run lint && npm run typecheck && npm test && npm run build`), then report what changed and how to verify it by eye.
+9. After finishing a task: run `ruff check . && pytest` (and in `web/`: `npm run lint && npm run typecheck && npm test && npm run build`; in `captions_remotion/`: `npm run typecheck && npm run lint`), then report what changed and how to verify it by eye.
 10. Once a milestone plan is approved, save it as `docs/plans/M<n>.md` and commit it with that milestone.
 
 ## Useful commands
@@ -88,6 +91,7 @@ ruff check . --fix && ruff format .
 python -m adforge.cli render fixtures/timelines/sample.json      # milestone 1+
 python -m adforge.cli run fixtures/briefs/running_shoe.json      # milestone 6+
 python -m adforge.cli serve                                       # milestone 9: web app on :8000
+python -m adforge.cli run fixtures/briefs/running_shoe.json --caption-style kinetic_stack   # M10
 cd web && npm run dev                                            # dev UI on :5173 (proxies to :8000)
 ffprobe -v error -show_entries format=duration -of csv=p=0 render.mp4
 ffmpeg -i render.mp4 -af loudnorm=print_format=summary -f null -

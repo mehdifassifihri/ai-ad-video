@@ -38,7 +38,7 @@ from adforge.memory.export import approve_variant, exports_dir, reject_variant, 
 from adforge.memory.review import RunView, list_runs, load_run, proposal_for_run
 from adforge.memory.style import StyleChangeError, apply_style_changes
 from adforge.models.brief import Brief
-from adforge.models.profile import available_profiles, load_profile
+from adforge.models.profile import CAPTION_STYLES, available_profiles, load_profile
 from adforge.utils.ffmpeg import run_ffmpeg
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -123,7 +123,10 @@ def create_app(
             for p in sorted(EXAMPLES_DIR.glob("*.json"))
         ]
         moods = sorted({m for t in LocalMusicProvider().index.tracks for m in t.moods})
-        return Meta(formats=FORMATS, music_moods=moods, providers=providers(), examples=examples)
+        return Meta(
+            formats=FORMATS, music_moods=moods, caption_styles=list(CAPTION_STYLES),
+            providers=providers(), examples=examples,
+        )  # fmt: skip
 
     @app.get("/api/runs")
     def runs() -> list[RunSummary]:

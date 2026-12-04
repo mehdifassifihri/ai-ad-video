@@ -9,8 +9,11 @@ from adforge.editor.assemble import shot_times, timeline_duration
 from adforge.editor.decision import CROSSFADE_S, EditDecision
 from adforge.models.library import ClipLibrary
 from adforge.models.profile import StyleProfile
+from adforge.models.timeline import line_tokens, phrase_token
 from adforge.models.transcript import Transcript
 
+MAX_PHRASE_WORDS = 5
+MIN_WORDS_FOR_EMPHASIS = 3  # phrases this long need one big word
 REUSE_OVERLAP_S = 0.5  # same as the QA repeated_footage check
 LENGTH_TOLERANCE_S = 0.02
 LAST_SHOT_EXTRA_S = 1.0
@@ -75,11 +78,81 @@ def _structure_problems(decision: EditDecision, ctx: EditContext) -> list[str]:
     return problems
 
 
+def wants_phrases(profile: StyleProfile) -> bool:
+    return profile.captions.caption_style == "kinetic_stack"
+
+
+def phrase_spans(decision: EditDecision, n_words: int) -> list[tuple[int, int]]:
+    """[first, last) transcript word indices of each phrase (assumes valid start_words)."""
+    starts = [p.start_word for p in decision.phrases]
+    return list(zip(starts, [*starts[1:], n_words], strict=True))
+
+
+def check_phrases(decision: EditDecision, ctx: EditContext) -> list[str]:
+    """kinetic_stack caption phrases: every word once, in order, readable on screen."""
+    if not wants_phrases(ctx.profile):
+        return []
+    phrases, words = decision.phrases, ctx.transcript.words
+    if not phrases:
+        return ["the caption style is kinetic_stack: write `phrases` covering every word"]
+    if phrases[0].start_word != 0:
+        return [f"phrase 0 must have start_word 0, got {phrases[0].start_word}"]
+    problems = []
+    for i in range(1, len(phrases)):
+        if not phrases[i - 1].start_word < phrases[i].start_word < len(words):
+            problems.append(
+                f"phrase {i}: start_word {phrases[i].start_word} must be greater than the "
+                f"previous phrase's and below {len(words)}"
+            )
+    if problems:
+        return problems
+    style = ctx.profile.captions.kinetic
+    duration = timeline_duration(ctx.vo_duration)
+    for i, (phrase, (a, b)) in enumerate(
+        zip(phrases, phrase_spans(decision, len(words)), strict=True)
+    ):
+        said = [t for t in (phrase_token(w.word) for w in words[a:b]) if t]
+        shown = [t for line in phrase.lines for t in line_tokens(line.text)]
+        spoken = " ".join(w.word for w in words[a:b])
+        where = f"phrase {i} (words {a}-{b - 1}: '{spoken}')"
+        if said != shown:
+            shown_text = " / ".join(line.text for line in phrase.lines)
+            problems.append(
+                f"{where}: its lines must contain exactly these words in order, but show "
+                f"'{shown_text}'"
+            )
+        if len(said) > MAX_PHRASE_WORDS:
+            problems.append(f"{where} has {len(said)} words: use at most {MAX_PHRASE_WORDS}")
+        emphasis = sum(line.role == "emphasis" for line in phrase.lines)
+        if emphasis > 1:
+            problems.append(f"{where} has more than one emphasis line")
+        if emphasis == 0 and len(said) >= MIN_WORDS_FOR_EMPHASIS:
+            problems.append(
+                f"{where} has {len(said)} words but no emphasis line: put its key word alone on "
+                "a line with role 'emphasis'"
+            )
+        if phrase.accent_word is not None and phrase_token(phrase.accent_word) not in said:
+            problems.append(f"{where}: accent_word '{phrase.accent_word}' is not in the phrase")
+        end = words[b].start if b < len(words) else duration
+        if b < len(words) and b - a > 1 and end - words[b - 1].start < style.min_last_word_s:
+            problems.append(
+                f"{where} ends on '{words[b - 1].word}', spoken only "
+                f"{end - words[b - 1].start:.2f} s before the next phrase: it would flash by "
+                f"(needs {style.min_last_word_s} s), so start the next phrase with it"
+            )
+        if end - words[a].start < style.min_phrase_s - LENGTH_TOLERANCE_S:
+            problems.append(
+                f"{where} is on screen only {end - words[a].start:.2f} s before the next phrase: "
+                f"each phrase needs at least {style.min_phrase_s} s, so join it with a neighbour"
+            )
+    return problems
+
+
 def check_edit(decision: EditDecision, ctx: EditContext) -> list[str]:
     """Every hard rule from the prompt, checked. Empty list = the edit is acceptable."""
     problems = _structure_problems(decision, ctx)
     if problems:
-        return problems  # times can't be computed reliably yet
+        return problems + check_phrases(decision, ctx)  # times can't be computed reliably yet
 
     style = ctx.profile.edit
     shots = decision.shots
@@ -158,4 +231,4 @@ def check_edit(decision: EditDecision, ctx: EditContext) -> list[str]:
                 f"word {w} '{word.word}' ({word.start:.2f} s) mentions the product but shot {k} "
                 f"shows {shots[k].clip_id}, which is not a product clip"
             )
-    return problems
+    return problems + check_phrases(decision, ctx)

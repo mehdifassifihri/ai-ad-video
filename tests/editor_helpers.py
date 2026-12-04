@@ -70,3 +70,50 @@ def sample_context(profile: str = "vo_broll") -> EditContext:
         vo_duration=SAMPLE_VO_DURATION,
         product_terms=list(PRODUCT_TERMS),
     )
+
+
+# kinetic_stack phrases for sample_vo (39 words):
+# (start_word, [(text, role, align)], accent_word, effect)
+_PHRASES = [
+    (0, [("Your old", "small", "left"), ("running", "emphasis", "center"),
+         ("shoes", "small", "right")], None, "strike"),
+    (4, [("are", "small", "left"), ("holding", "emphasis", "center"),
+         ("you back.", "small", "right")], None, "none"),
+    (8, [("Meet the", "small", "left"), ("Stride", "emphasis", "center"),
+         ("one.", "small", "right")], "Stride", "none"),
+    (12, [("Featherlight", "emphasis", "center"), ("foam,", "small", "right")], None, "none"),
+    (14, [("a grip that", "small", "left"), ("holds", "emphasis", "center")], None, "none"),
+    (18, [("on any", "small", "left"), ("road,", "emphasis", "center")], None, "none"),
+    (21, [("and a", "small", "left"), ("fit", "emphasis", "center"),
+          ("that feels", "small", "right")], None, "none"),
+    (26, [("custom", "emphasis", "center"), ("made.", "small", "right")], None, "none"),
+    (28, [("Run", "small", "left"), ("longer,", "emphasis", "center")], None, "none"),
+    (30, [("recover", "emphasis", "center"), ("faster.", "small", "right")], None, "none"),
+    (32, [("Tap the", "small", "left"), ("link", "emphasis", "center")], None, "none"),
+    (35, [("and get yours", "small", "left"), ("today.", "emphasis", "center")], None, "none"),
+]  # fmt: skip
+
+
+def good_phrases() -> list[dict[str, Any]]:
+    return [
+        {"start_word": w, "accent_word": accent, "effect": effect,
+         "lines": [{"text": t, "role": r, "align": a} for t, r, a in lines]}
+        for w, lines, accent, effect in _PHRASES
+    ]  # fmt: skip
+
+
+def kinetic_decision(**changes: Any) -> dict[str, Any]:
+    """good_decision() + good_phrases(); changes like {"2.accent_word": "x"} edit a phrase."""
+    data = good_decision()
+    data["phrases"] = good_phrases()
+    for key, value in changes.items():
+        index, field = key.split(".")
+        data["phrases"][int(index)][field] = value
+    return data
+
+
+def kinetic_context() -> EditContext:
+    ctx = sample_context()
+    captions = ctx.profile.captions.model_copy(update={"caption_style": "kinetic_stack"})
+    ctx.profile = ctx.profile.model_copy(update={"captions": captions})
+    return ctx
