@@ -87,12 +87,14 @@ def run_structured(
     raise error_cls(attempts[-1].problems, attempts)
 
 
-def save_attempts(run_dir: Path, attempts: list[Attempt], **extra: Any) -> None:
-    """Write llm/attempt_<n>.json (request, raw answer, model, tokens, problems)."""
+def save_attempts(
+    run_dir: Path, attempts: list[Attempt], prefix: str = "attempt", **extra: Any
+) -> None:
+    """Write llm/<prefix>_<n>.json (request, raw answer, model, tokens, problems)."""
     llm_dir = run_dir / "llm"
     llm_dir.mkdir(exist_ok=True)
     for n, attempt in enumerate(attempts, start=1):
-        (llm_dir / f"attempt_{n}.json").write_text(
+        (llm_dir / f"{prefix}_{n}.json").write_text(
             json.dumps({**extra, **asdict(attempt)}, indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )

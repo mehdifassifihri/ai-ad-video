@@ -81,12 +81,12 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 ---
 
 ## M6 — Assets + end-to-end run ⭐ (demo-ready)
-- [ ] `VoiceProvider` → ElevenLabs implementation (body and each hook generated separately) + fake provider
-- [ ] `VideoProvider` → local library implementation over `fixtures/library/index.json` (built in M4); pick clips per shot by tag match (simple scoring; embeddings later)
-- [ ] `MusicProvider` → local library by mood tag
-- [ ] **Hook engine:** render the body once; render each hook as its own short segment; concat hook + body → 5 variants
-- [ ] CLI: `adforge run <brief.json>` → full pipeline → `runs/<id>/variants/hook_1..5.mp4`
-- [ ] Leave a `higgsfield.py` stub implementing `VideoProvider` (raises NotImplementedError) to show where gen-video plugs in
+- [x] `VoiceProvider` → ElevenLabs implementation (body and each hook generated separately) + fake provider
+- [x] `VideoProvider` → local library implementation over `fixtures/library/index.json` (built in M4); pick clips per shot by tag match (simple scoring; embeddings later)
+- [x] `MusicProvider` → local library by mood tag
+- [x] **Hook engine:** render the body once; render each hook as its own short segment; concat hook + body → 5 variants
+- [x] CLI: `adforge run <brief.json>` → full pipeline → `runs/<id>/variants/hook_1..5.mp4`
+- [x] Leave a `higgsfield.py` stub implementing `VideoProvider` (raises NotImplementedError) to show where gen-video plugs in
 
 **Gate:** one command turns `running_shoe.json` into 5 finished ads with no manual step · re-running render from `runs/<id>/` needs no API calls · **record the demo video here.**
 

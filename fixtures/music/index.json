@@ -1,0 +1,10 @@
+{
+  "tracks": [
+    {
+      "id": "placeholder_upbeat",
+      "path": "placeholder_upbeat.m4a",
+      "moods": ["upbeat", "energetic", "sport"],
+      "notes": "Synthetic 120 BPM placeholder (fixtures/generate_placeholder_audio.py). Swap for a real royalty-free track."
+    }
+  ]
+}

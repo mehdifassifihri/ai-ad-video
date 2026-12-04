@@ -18,6 +18,14 @@ class Brief(BaseModel):
     target_length_s: float = Field(ge=10, le=60)
     cta: str = Field(min_length=1, description="call to action, said at the end")
     brand_notes: str = ""
+    product_terms: list[str] = Field(
+        default_factory=list, description="spoken words that count as product mentions"
+    )
+    music_mood: str = "upbeat"
+
+    @property
+    def mention_terms(self) -> list[str]:
+        return self.product_terms or [self.product]
 
 
 def load_brief(path: Path) -> Brief:

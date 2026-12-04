@@ -1,9 +1,15 @@
 {
   "product": "Stride One running shoe",
-  "product_reference_images": ["../clips/product_shoes_on_grass_with_bottle.mp4"],
+  "product_reference_images": [
+    "../clips/product_shoes_on_grass_with_bottle.mp4"
+  ],
   "angle": "Old, heavy shoes hold runners back. Stride One has featherlight foam, a grip that holds on any road, and a fit that feels custom made, so you run longer and recover faster.",
   "format": "vo_broll",
   "target_length_s": 30,
   "cta": "Tap the link and get yours today",
-  "brand_notes": "Confident and energetic, never cheesy. Say 'Stride One', not 'the Stride'. No medical or injury claims, no discounts."
+  "brand_notes": "Confident and energetic, never cheesy. Say 'Stride One', not 'the Stride'. No medical or injury claims, no discounts.",
+  "product_terms": [
+    "Stride One"
+  ],
+  "music_mood": "upbeat"
 }

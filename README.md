@@ -106,6 +106,22 @@ uv run python -m adforge.cli plan fixtures/briefs/running_shoe.json   # → runs
 
 Uses the same LLM settings as `edit` (`ADFORGE_LLM`, `ADFORGE_LLM_MODEL` in `.env`).
 
+## One command: brief → 5 ads
+
+```
+uv run python -m adforge.cli run fixtures/briefs/running_shoe.json   # → runs/<id>/variants/hook_1..5.mp4
+uv run python -m adforge.cli rerender runs/<id>                      # rebuild from the folder, no API calls
+```
+
+Steps: plan (LLM) → voice for the body and each hook → clips picked by tag from the library and
+music by mood → body edited once by the edit agent (LLM) → each hook gets a short edit and is
+joined in front of the body → 5 renders. The run folder holds everything (plan, voices, word
+timings, clips, music, timelines), so `rerender` needs no API.
+
+Voice comes from `ADFORGE_VOICE` in `.env`: `elevenlabs` (needs `ELEVENLABS_API_KEY` and
+`ELEVENLABS_VOICE_ID`; free accounts can only use the built-in "premade" voices), `say` (free,
+macOS, robotic) or `fake` (tests). `--variants 1,3` renders only some hooks.
+
 ## Development
 
 ```

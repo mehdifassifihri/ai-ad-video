@@ -4,5 +4,9 @@
   "format": "ai_ugc",
   "target_length_s": 20,
   "cta": "Link is in my bio",
-  "brand_notes": "First person, casual, like talking to a friend. Say 'Stride One'. No medical claims."
+  "brand_notes": "First person, casual, like talking to a friend. Say 'Stride One'. No medical claims.",
+  "product_terms": [
+    "Stride One"
+  ],
+  "music_mood": "upbeat"
 }

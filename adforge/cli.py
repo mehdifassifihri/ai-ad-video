@@ -293,6 +293,100 @@ def plan(
     typer.echo(f"\n{outcome.run_dir / 'plan.json'}")
 
 
+def _parse_variants(value: str | None) -> list[int] | None:
+    if not value:
+        return None
+    try:
+        return sorted({int(v) for v in value.split(",") if v.strip()})
+    except ValueError:
+        raise typer.BadParameter("use hook numbers like 1,3") from None
+
+
+@app.command()
+def run(
+    brief: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="Brief JSON file.")],
+    runs_dir: Annotated[Path, typer.Option(help="Where run folders are created.")] = Path("runs"),
+    variants: Annotated[
+        str | None, typer.Option(help="Only render these hooks, e.g. 1,3 (default: all 5).")
+    ] = None,
+    library: Annotated[
+        Path, typer.Option(exists=True, dir_okay=False, help="Clip library index.")
+    ] = DEFAULT_LIBRARY,
+) -> None:
+    """Brief → plan → voice → clips + music → edit → 5 finished ads (runs/<id>/variants/)."""
+    from adforge.assets.music.local_library import LocalMusicProvider
+    from adforge.assets.video.local_library import LocalLibraryVideoProvider
+    from adforge.assets.voice.base import VoiceError
+    from adforge.assets.voice.factory import get_voice_provider
+    from adforge.llm import LLMError
+    from adforge.llm.factory import get_llm_client
+    from adforge.llm.structured import StructuredError
+    from adforge.models.brief import load_brief
+    from adforge.models.library import LibraryError, load_library
+    from adforge.pipeline.run import run_pipeline
+
+    only = _parse_variants(variants)
+    try:
+        parsed = load_brief(brief)
+        outcome = run_pipeline(
+            parsed, brief.stem, runs_dir,
+            llm=get_llm_client(),
+            voice=get_voice_provider(),
+            video=LocalLibraryVideoProvider(load_library(library)),
+            music=LocalMusicProvider(),
+            render_variants=only,
+        )  # fmt: skip
+    except ValidationError as exc:
+        typer.echo(f"Invalid brief: {brief}", err=True)
+        typer.echo("\n".join(format_validation_error(exc)), err=True)
+        raise typer.Exit(code=2) from None
+    except (ProfileError, LibraryError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=2) from None
+    except StructuredError as exc:
+        typer.echo(f"Failed after one retry; see {exc.run_dir or runs_dir}/llm", err=True)
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=2) from None
+    except (LLMError, VoiceError) as exc:
+        typer.echo(f"Provider call failed: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+    except FFmpegError as exc:
+        typer.echo(f"FFmpeg failed: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+
+    typer.echo(f"run: {outcome.run_dir}")
+    for line in outcome.report_lines:
+        typer.echo(f"  {line}")
+    typer.echo("\nVARIANTS")
+    for v in outcome.variants:
+        out = v.render or "(not rendered)"
+        typer.echo(f"  hook {v.index} [{v.angle}] {v.duration:5.2f} s  {v.hook}")
+        typer.echo(f"         {out}")
+
+
+@app.command()
+def rerender(
+    run_dir: Annotated[Path, typer.Argument(exists=True, file_okay=False, help="Run folder.")],
+    variants: Annotated[str | None, typer.Option(help="Only these hooks, e.g. 1,3.")] = None,
+) -> None:
+    """Re-render a run's variants from its folder alone (no API calls)."""
+    from adforge.pipeline.run import rerender_run
+
+    try:
+        outs = rerender_run(run_dir, _parse_variants(variants))
+    except FileNotFoundError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=2) from None
+    except (ValidationError, SourceError) as exc:
+        typer.echo(f"Cannot re-render: {exc}", err=True)
+        raise typer.Exit(code=2) from None
+    except FFmpegError as exc:
+        typer.echo(f"FFmpeg failed: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+    for out in outs:
+        typer.echo(str(out))
+
+
 @app.command()
 def schema() -> None:
     """Print the Timeline JSON schema."""
