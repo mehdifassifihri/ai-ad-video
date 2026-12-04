@@ -1,0 +1,23 @@
+# Fixtures
+
+Test media used by tests and hand-written timelines. **Add these yourself** (free licenses only).
+
+| Folder        | What                                                                                  |
+|---------------|---------------------------------------------------------------------------------------|
+| `clips/`      | 5–10 vertical stock clips from [Pexels](https://www.pexels.com/videos/) — **1080×1920**, 5–15 s each. Name them by content, e.g. `running_shoe_closeup.mp4`, `runner_park.mp4`, `shoe_lacing.mp4`. Include at least one clear "product" shot. |
+| `music/`      | 1 royalty-free track (Pixabay Music / YouTube Audio Library), `.mp3` or `.wav`, ≥ 60 s. |
+| `voice/`      | 1 short test voiceover, 15–30 s, `.wav` or `.mp3` (record yourself or any TTS once).   |
+| `timelines/`  | Hand-written timeline JSONs (from M1).                                                  |
+| `briefs/`     | Sample briefs (from M5).                                                                |
+
+Keep total size small (prefer Pexels "HD" downloads, trim long clips).
+
+## Check a clip is 1080×1920
+
+```
+for f in fixtures/clips/*.mp4; do
+  echo "$f $(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of csv=p=0 "$f")"
+done
+```
+
+Expected per line: `1080,1920,<fps>`. Clips at another size still work (the renderer scales/crops from M1), but 1080×1920 avoids quality loss.

@@ -1,0 +1,12 @@
+.env
+runs/
+__pycache__/
+.venv/
+*.pyc
+.DS_Store
+*.mp4
+!fixtures/**/*.mp4
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+exports/
