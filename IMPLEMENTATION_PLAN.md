@@ -118,6 +118,32 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 
 ---
 
+## M9 — React front end + local API
+- [x] FastAPI app (`adforge serve`): runs, review, rules, jobs with live progress, media with Range
+- [x] React + Vite + TS + Tailwind: Runs, New ad, Run (variant cards), Rules, rule dialog
+- [x] Streamlit removed
+
+**Gate:** start a run from the browser → watch progress → approve → note → rule → see it on Rules.
+
+---
+
+## M10 — Kinetic stacked captions (second caption style)
+Reference frames: `fixtures/reference/*.png`. Fonts: `fixtures/fonts/` (Inter Tight Bold / ExtraBold).
+Selected per style profile: `caption_style: hormozi | kinetic_stack` (Hormozi stays the default and keeps working).
+
+Style: phrases of 3–5 words over 2–3 lines · one emphasis word ~2.3× larger · tight negative line spacing, lines offset left/right · lowercase bold, tight tracking · white text with soft glow · optional lime accent word · optional animated red strike-through · centered mid-frame inside the safe zone · per-word reveal synced to Whisper timings with a quick scale/blur pop-in.
+
+- [ ] Extend the Timeline caption schema: `phrases[{phrase_id, start, end, lines[{text, role: small|emphasis, align: left|center|right}], accent_word, effect: none|strike}]`, word timings kept per word
+- [ ] Update `prompts/edit_agent.md`: Claude chooses phrase grouping, line breaks, the emphasis word, accent and strike-through (e.g. for "old way vs new way" moments); validate with pydantic (one emphasis line max per phrase, every spoken word covered once)
+- [ ] `captions_remotion/` (Node + Remotion): `<Phrase>` component reading the timeline JSON; renders ONLY the captions as a transparent overlay (ProRes 4444, 1080×1920, 30 fps)
+- [ ] Renderer: when `kinetic_stack`, render the overlay and composite it with FFmpeg `overlay` on top of the base video (cuts, audio and the rest of the pipeline unchanged)
+- [ ] QA: captions inside the safe zone, small text ≥ minimum readable size, each phrase on screen ≥ 0.6 s, no overlap between consecutive phrases
+- [ ] Front end: caption style selector on "New ad"
+
+**Gate:** render `fixtures/briefs/running_shoe.json` with `kinetic_stack` → frames match the reference style (stacked lines, emphasis size, glow) · words appear within ±100 ms of speech · QA passes · the same brief with `hormozi` still renders as before.
+
+---
+
 ## Later (phase 3+, not v1)
 - Higgsfield / other gen-video adapters; Remotion renderer for advanced motion graphics
 - Knowledge base: analyze winning ads (Whisper + scene detection + vision) → structured examples for the planner

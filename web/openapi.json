@@ -1,0 +1,1179 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "adforge",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/meta": {
+      "get": {
+        "summary": "Meta",
+        "operationId": "meta_api_meta_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs": {
+      "get": {
+        "summary": "Runs",
+        "operationId": "runs_api_runs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Runs Api Runs Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{name}": {
+      "get": {
+        "summary": "Run",
+        "operationId": "run_api_runs__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{name}/variants/{index}/approve": {
+      "post": {
+        "summary": "Approve",
+        "operationId": "approve_api_runs__name__variants__index__approve_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Index"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApproveOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{name}/variants/{index}/reject": {
+      "post": {
+        "summary": "Reject",
+        "operationId": "reject_api_runs__name__variants__index__reject_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Index"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Reject Api Runs  Name  Variants  Index  Reject Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rules": {
+      "get": {
+        "summary": "Rules",
+        "operationId": "rules_api_rules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Rule"
+                  },
+                  "type": "array",
+                  "title": "Response Rules Api Rules Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Save Rule",
+        "operationId": "save_rule_api_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Rule"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rule"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rules/propose": {
+      "post": {
+        "summary": "Propose",
+        "operationId": "propose_api_rules_propose_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rules/{rule_id}/off": {
+      "post": {
+        "summary": "Rule Off",
+        "operationId": "rule_off_api_rules__rule_id__off_post",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Rule Off Api Rules  Rule Id  Off Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs": {
+      "get": {
+        "summary": "List Jobs",
+        "operationId": "list_jobs_api_jobs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Job"
+                  },
+                  "type": "array",
+                  "title": "Response List Jobs Api Jobs Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Start Job",
+        "operationId": "start_job_api_jobs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{job_id}": {
+      "get": {
+        "summary": "Job",
+        "operationId": "job_api_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApproveOut": {
+        "properties": {
+          "export": {
+            "type": "string",
+            "title": "Export"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          }
+        },
+        "type": "object",
+        "required": [
+          "export",
+          "folder"
+        ],
+        "title": "ApproveOut"
+      },
+      "Brief": {
+        "properties": {
+          "product": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Product"
+          },
+          "product_reference_images": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Product Reference Images"
+          },
+          "angle": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Angle",
+            "description": "the core message / reason to buy"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "vo_broll",
+              "ai_ugc"
+            ],
+            "title": "Format",
+            "default": "vo_broll"
+          },
+          "target_length_s": {
+            "type": "number",
+            "maximum": 60.0,
+            "minimum": 10.0,
+            "title": "Target Length S"
+          },
+          "cta": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Cta",
+            "description": "call to action, said at the end"
+          },
+          "brand": {
+            "type": "string",
+            "title": "Brand",
+            "default": ""
+          },
+          "brand_notes": {
+            "type": "string",
+            "title": "Brand Notes",
+            "default": ""
+          },
+          "product_terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Product Terms",
+            "description": "spoken words that count as product mentions"
+          },
+          "music_mood": {
+            "type": "string",
+            "title": "Music Mood",
+            "default": "upbeat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product",
+          "angle",
+          "target_length_s",
+          "cta"
+        ],
+        "title": "Brief"
+      },
+      "ExampleBrief": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "brief": {
+            "$ref": "#/components/schemas/Brief"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "brief"
+        ],
+        "title": "ExampleBrief"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Job": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "default": "queued"
+          },
+          "stage": {
+            "type": "string",
+            "title": "Stage",
+            "default": ""
+          },
+          "stages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created"
+        ],
+        "title": "Job"
+      },
+      "JobIn": {
+        "properties": {
+          "brief": {
+            "$ref": "#/components/schemas/Brief"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "short name for the run folder; default: product",
+            "default": ""
+          },
+          "variants": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variants",
+            "description": "render only these hooks (1-5); default: all"
+          }
+        },
+        "type": "object",
+        "required": [
+          "brief"
+        ],
+        "title": "JobIn"
+      },
+      "Meta": {
+        "properties": {
+          "formats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Formats"
+          },
+          "music_moods": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Music Moods"
+          },
+          "providers": {
+            "$ref": "#/components/schemas/Providers"
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/ExampleBrief"
+            },
+            "type": "array",
+            "title": "Examples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "formats",
+          "music_moods",
+          "providers",
+          "examples"
+        ],
+        "title": "Meta"
+      },
+      "ProposeIn": {
+        "properties": {
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run",
+          "note"
+        ],
+        "title": "ProposeIn"
+      },
+      "ProposeOut": {
+        "properties": {
+          "rule": {
+            "$ref": "#/components/schemas/Rule"
+          },
+          "before": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "before"
+        ],
+        "title": "ProposeOut"
+      },
+      "Providers": {
+        "properties": {
+          "llm": {
+            "type": "string",
+            "title": "Llm"
+          },
+          "llm_ready": {
+            "type": "boolean",
+            "title": "Llm Ready"
+          },
+          "voice": {
+            "type": "string",
+            "title": "Voice"
+          },
+          "voice_ready": {
+            "type": "boolean",
+            "title": "Voice Ready"
+          }
+        },
+        "type": "object",
+        "required": [
+          "llm",
+          "llm_ready",
+          "voice",
+          "voice_ready"
+        ],
+        "title": "Providers"
+      },
+      "QAItem": {
+        "properties": {
+          "check": {
+            "type": "string",
+            "enum": [
+              "loudness",
+              "true_peak",
+              "duration",
+              "format",
+              "captions_match",
+              "caption_safe_zone",
+              "repeated_footage"
+            ],
+            "title": "Check"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "warning"
+            ],
+            "title": "Severity",
+            "default": "critical"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          },
+          "skipped": {
+            "type": "boolean",
+            "title": "Skipped",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "check",
+          "passed"
+        ],
+        "title": "QAItem"
+      },
+      "QAReport": {
+        "properties": {
+          "video": {
+            "type": "string",
+            "title": "Video"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QAItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "fixed",
+              "needs_attention"
+            ],
+            "title": "Status",
+            "default": "passed"
+          },
+          "fixes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fixes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "video"
+        ],
+        "title": "QAReport"
+      },
+      "ReviewIn": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ReviewIn"
+      },
+      "Rule": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "brand",
+              "format",
+              "global"
+            ],
+            "title": "Scope"
+          },
+          "scope_value": {
+            "type": "string",
+            "title": "Scope Value",
+            "default": ""
+          },
+          "rule_text": {
+            "type": "string",
+            "title": "Rule Text"
+          },
+          "applies_to": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "planner",
+                "editor",
+                "style"
+              ]
+            },
+            "type": "array",
+            "title": "Applies To"
+          },
+          "style_changes": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Style Changes"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At",
+            "default": ""
+          },
+          "source_run": {
+            "type": "string",
+            "title": "Source Run",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scope",
+          "rule_text"
+        ],
+        "title": "Rule"
+      },
+      "RunDetail": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          },
+          "brief": {
+            "$ref": "#/components/schemas/Brief"
+          },
+          "qa_status": {
+            "type": "string",
+            "title": "Qa Status"
+          },
+          "rules_applied": {
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "type": "array",
+            "title": "Rules Applied"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/Variant"
+            },
+            "type": "array",
+            "title": "Variants"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "created",
+          "brief",
+          "qa_status",
+          "rules_applied",
+          "variants"
+        ],
+        "title": "RunDetail"
+      },
+      "RunSummary": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "product": {
+            "type": "string",
+            "title": "Product"
+          },
+          "brand": {
+            "type": "string",
+            "title": "Brand"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          },
+          "qa_status": {
+            "type": "string",
+            "title": "Qa Status"
+          },
+          "rendered": {
+            "type": "integer",
+            "title": "Rendered"
+          },
+          "approved": {
+            "type": "integer",
+            "title": "Approved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "product",
+          "brand",
+          "format",
+          "created",
+          "qa_status",
+          "rendered",
+          "approved"
+        ],
+        "title": "RunSummary"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Variant": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "hook": {
+            "type": "string",
+            "title": "Hook"
+          },
+          "angle": {
+            "type": "string",
+            "title": "Angle"
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
+          },
+          "poster_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster Url"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "qa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QAReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected",
+              ""
+            ],
+            "title": "Decision",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "hook",
+          "angle",
+          "video_url",
+          "poster_url",
+          "duration",
+          "qa"
+        ],
+        "title": "Variant"
+      }
+    }
+  }
+}

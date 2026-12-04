@@ -24,7 +24,7 @@ from adforge.utils.ffmpeg import FFmpegError, find_binary, has_filter, probe
 
 if TYPE_CHECKING:
     from adforge.models.qa import QAReport
-    from adforge.transcribe.whisper import WhisperTranscriber
+    from adforge.transcribe.base import Transcriber
 
 app = typer.Typer(
     help="Agentic Ad Editor: brief → timeline JSON → rendered 9:16 ad.",
@@ -297,10 +297,10 @@ def plan(
     typer.echo(f"\n{outcome.run_dir / 'plan.json'}")
 
 
-def _qa_transcriber() -> WhisperTranscriber:
-    from adforge.transcribe.whisper import WhisperTranscriber  # heavy: load only when used
+def _qa_transcriber() -> Transcriber:
+    from adforge.pipeline import factory
 
-    return WhisperTranscriber(language="en")
+    return factory.qa_transcriber()
 
 
 def _qa_summary(report: QAReport) -> str:
@@ -368,31 +368,20 @@ def run(
     ] = DEFAULT_LIBRARY,
 ) -> None:
     """Brief → plan → voice → clips + music → edit → 5 finished ads (runs/<id>/variants/)."""
-    from adforge.assets.music.local_library import LocalMusicProvider
-    from adforge.assets.video.local_library import LocalLibraryVideoProvider
     from adforge.assets.voice.base import VoiceError
-    from adforge.assets.voice.factory import get_voice_provider
     from adforge.llm import LLMError
-    from adforge.llm.factory import get_llm_client
     from adforge.llm.structured import StructuredError
-    from adforge.memory.store import matching_rules
     from adforge.memory.style import StyleChangeError
     from adforge.models.brief import load_brief
-    from adforge.models.library import LibraryError, load_library
-    from adforge.pipeline.run import run_pipeline
+    from adforge.models.library import LibraryError
+    from adforge.pipeline import factory
 
     only = _parse_variants(variants)
     try:
         parsed = load_brief(brief)
-        outcome = run_pipeline(
-            parsed, brief.stem, runs_dir,
-            llm=get_llm_client(),
-            voice=get_voice_provider(),
-            video=LocalLibraryVideoProvider(load_library(library)),
-            music=LocalMusicProvider(),
-            render_variants=only,
-            transcriber=_qa_transcriber(),
-            rules=matching_rules(parsed),
+        outcome = factory.start_run(
+            parsed, brief.stem, runs_dir, only, library,
+            progress=lambda stage: typer.echo(f"… {stage}", err=True),
         )  # fmt: skip
     except ValidationError as exc:
         typer.echo(f"Invalid brief: {brief}", err=True)
@@ -535,6 +524,40 @@ def approve(
         typer.echo(str(exc), err=True)
         raise typer.Exit(code=2) from None
     typer.echo(f"approved → {out}")
+
+
+@app.command()
+def serve(
+    port: Annotated[int, typer.Option(help="Port on 127.0.0.1.")] = 8000,
+    runs_dir: Annotated[Path, typer.Option(help="Run folders to serve.")] = Path("runs"),
+) -> None:
+    """Start the local web API (and the web app once `npm run build` has been run in web/)."""
+    import uvicorn
+
+    from adforge.api.app import WEB_DIST, create_app
+
+    if not (WEB_DIST / "index.html").is_file():
+        typer.echo("web app not built: API only (use `npm run dev` in web/ for the UI)", err=True)
+    typer.echo(f"adforge on http://127.0.0.1:{port}")
+    uvicorn.run(create_app(runs_dir), host="127.0.0.1", port=port, log_level="warning")
+
+
+@app.command("api-schema")
+def api_schema(
+    out: Annotated[Path, typer.Option(help="Where to write the OpenAPI JSON.")] = Path(
+        "web/openapi.json"
+    ),
+) -> None:
+    """Write the web API's OpenAPI schema (the web app generates its TypeScript types from it)."""
+    import tempfile
+
+    from adforge.api.app import create_app
+
+    with tempfile.TemporaryDirectory() as tmp:
+        spec = create_app(Path(tmp)).openapi()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
+    typer.echo(str(out))
 
 
 @app.command()

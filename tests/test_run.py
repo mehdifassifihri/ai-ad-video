@@ -7,12 +7,12 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from adforge import cli
 from adforge.cli import app
 from adforge.memory.store import Rule, add_rule, deactivate_rule
 from adforge.models.profile import load_profile_file
 from adforge.models.timeline import load_timeline
 from adforge.models.transcript import Transcript, Word
+from adforge.pipeline import factory
 from adforge.utils.ffmpeg import probe
 from tests.planner_helpers import BRIEF_PATH, good_plan
 
@@ -61,7 +61,7 @@ def test_brief_to_variants_and_rerender(tmp_path: Path, monkeypatch: pytest.Monk
     voice = FakeVoice()
     monkeypatch.setattr(llm_factory, "get_llm_client", lambda: llm)
     monkeypatch.setattr(voice_factory, "get_voice_provider", lambda: voice)
-    monkeypatch.setattr(cli, "_qa_transcriber", CaptionEcho)
+    monkeypatch.setattr(factory, "qa_transcriber", CaptionEcho)
 
     # rules saved by an earlier review: bigger captions (style) + a planner instruction
     add_rule(Rule(scope="format", scope_value="vo_broll", rule_text="Bigger captions",

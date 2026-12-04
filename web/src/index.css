@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-brand-400: #ffe135; /* the caption highlight yellow */
+  --color-brand-500: #f5cf00;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium
+    transition disabled:cursor-not-allowed disabled:opacity-40;
+}
+@utility btn-primary {
+  @apply btn bg-brand-400 text-zinc-950 hover:bg-brand-500;
+}
+@utility btn-ghost {
+  @apply btn bg-zinc-800 text-zinc-100 hover:bg-zinc-700;
+}
+@utility btn-danger {
+  @apply btn bg-zinc-800 text-red-300 hover:bg-red-950;
+}
+@utility field {
+  @apply w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm
+    placeholder:text-zinc-500 focus:border-brand-400 focus:outline-none;
+}
+@utility label {
+  @apply mb-1 block text-xs font-medium tracking-wide text-zinc-400 uppercase;
+}
+@utility card {
+  @apply rounded-2xl border border-zinc-800 bg-zinc-900/60;
+}

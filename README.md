@@ -17,7 +17,7 @@ brew install homebrew-ffmpeg/ffmpeg/ffmpeg
 ```
 
 ```
-uv sync                      # add --extra review for the Streamlit UI (M8)
+uv sync
 cp .env.example .env         # fill in keys; only the CLI ever uses them
 uv run python -m adforge.cli doctor
 ```
@@ -143,14 +143,27 @@ re-normalized, picture untouched; `--fix` for `adforge qa`); a hook that repeats
 a new clip and is re-rendered once. Anything else is marked `needs_attention`. Results:
 `variants/hook_N.qa.json` and `qa_report.json` in the run folder.
 
+## Web app
+
+Needs Node 20+ once, to build the front end:
+
+```
+cd web && npm install && npm run build && cd ..
+uv run python -m adforge.cli serve          # → http://127.0.0.1:8000 (local only)
+```
+
+For front-end work, run `serve` and `cd web && npm run dev` (http://localhost:5173, hot reload).
+After changing the API, `cd web && npm run gen:api` regenerates the TypeScript types.
+
+Pages:
+- **Runs**: every run, with QA status and the runs in progress.
+- **New ad**: write a brief or load an example, confirm (it uses your credits), then watch the progress.
+- **Run**: review the 5 ads.
+- **Rules**: everything learned from your notes.
+
 ## Review and correction memory
 
-```
-uv sync --extra review
-uv run streamlit run review_app/app.py
-```
-
-Pick a run, watch its ads (with their QA results), and **Approve** or **Reject** each one.
+In the app, open a run. Pick a run, watch its ads (with their QA results), and **Approve** or **Reject** each one.
 Approved ads are copied to `exports/` with names like
 `stride_stride-one-running-shoe_vo-broll_pain-question-h1_9x16_24s_20261204.mp4`.
 
@@ -174,6 +187,7 @@ uv run python -m adforge.cli approve runs/<id> 2   # export hook 2
 
 ```
 uv run ruff check . && uv run pytest
+cd web && npm run lint && npm run typecheck && npm test && npm run build
 uv run python -m adforge.cli --help
 ```
 

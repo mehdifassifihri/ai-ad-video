@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -39,6 +40,8 @@ from adforge.qa.repeats import find_repeats, source_window
 from adforge.render.pipeline import create_run_dir, link_or_copy, render_timeline
 from adforge.transcribe.base import Transcriber
 from adforge.utils.ffmpeg import append_run_log
+
+Progress = Callable[[str], None]  # receives short stage messages ("render hook 2/5")
 
 
 def clip_source(clip: Clip) -> str:
@@ -93,6 +96,7 @@ def run_pipeline(
     render_variants: list[int] | None = None,
     transcriber: Transcriber | None = None,
     rules: list[Rule] | None = None,
+    progress: Progress | None = None,
 ) -> RunOutcome:
     """Everything after this needs no API: the run folder re-renders on its own."""
     run_dir = create_run_dir(runs_root, brief_name)
@@ -105,7 +109,13 @@ def run_pipeline(
     planner_rules = [r.rule_text for r in rules if "planner" in r.applies_to]
     editor_rules = [r.rule_text for r in rules if "editor" in r.applies_to]
 
+    def stage(message: str) -> None:
+        append_run_log(log, f"stage: {message}")
+        if progress is not None:
+            progress(message)
+
     # 1. plan
+    stage("plan: writing the script, 5 hooks and the shot list")
     try:
         planned = run_planner(llm, brief, corrections=planner_rules, profile=profile)
     except PlanError as exc:
@@ -120,6 +130,7 @@ def run_pipeline(
     outcome.report_lines += [f"plan: {line}" for line in plan_report(plan, brief).lines()]
 
     # 2. voice: body once, each hook separately
+    stage(f"voice: body + {len(plan.hooks)} hooks ({voice.name})")
     body_text = " ".join(plan.script)
     body_t = _voice(voice, body_text, "body", run_dir, log)
     hook_ts = [
@@ -128,6 +139,7 @@ def run_pipeline(
     ]
 
     # 3. clips + music
+    stage("clips + music: picking footage and a track")
     library = video.clips_for(plan)
     append_run_log(log, f"clips offered to the editor: {', '.join(c.id for c in library.clips)}")
     music_src = music.pick(brief.music_mood)
@@ -136,6 +148,7 @@ def run_pipeline(
     link_or_copy(music_src, music_dst)
 
     # 4. body edit (edit agent)
+    stage("edit: cutting the body")
     ctx = EditContext(
         transcript=body_t,
         library=library,
@@ -168,6 +181,7 @@ def run_pipeline(
         body_windows.setdefault(shot.clip_id, []).append(source_window(seg))
 
     # 5. hook variants
+    stage("variants: joining each hook to the body")
     variants_dir = run_dir / "variants"
     variants_dir.mkdir()
     opening_clips = {s.clip_id for s in edited.decision.shots[:2]}  # no repeat near the join
@@ -233,14 +247,15 @@ def run_pipeline(
 
         return rebuild
 
-    for variant in outcome.variants:
-        if render_variants is None or variant.index in render_variants:
-            variant.render = render_variant(variant.timeline, log, profile)
-            variant.qa = qa_variant(
-                variant.timeline, transcriber, log, repick(variant.index), profile
-            )
-            outcome.qa.add(variant.timeline.stem, variant.qa)
-            dump_report(outcome.qa, run_dir / "qa_report.json")
+    todo = [v for v in outcome.variants if render_variants is None or v.index in render_variants]
+    for n, variant in enumerate(todo, start=1):
+        stage(f"render: hook {variant.index} ({n}/{len(todo)})")
+        variant.render = render_variant(variant.timeline, log, profile)
+        stage(f"qa: hook {variant.index} ({n}/{len(todo)})")
+        variant.qa = qa_variant(variant.timeline, transcriber, log, repick(variant.index), profile)
+        outcome.qa.add(variant.timeline.stem, variant.qa)
+        dump_report(outcome.qa, run_dir / "qa_report.json")
+    stage("done")
     return outcome
 
 

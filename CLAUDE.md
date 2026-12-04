@@ -18,7 +18,8 @@ Read `IMPLEMENTATION_PLAN.md` before starting any task. Work on **one milestone 
 - `elevenlabs` SDK for voiceover
 - `pyloudnorm` + `soundfile` for loudness measurement
 - `imagehash` + `Pillow` for repeated-clip detection
-- `streamlit` for the review UI, `sqlite3` for correction memory
+- `fastapi` + `uvicorn` for the local API, `sqlite3` for correction memory
+- Web app (`web/`): Vite + React + TypeScript + Tailwind v4, react-query, Vitest, oxlint
 - `pytest` for tests, `ruff` for lint/format
 - Remotion and Higgsfield are **out of scope for v1** — add them later behind the adapter interfaces.
 
@@ -45,7 +46,8 @@ agentic-ad-editor/
 │   ├── profiles/           # style profiles per format (YAML): vo_broll.yaml, ai_ugc.yaml
 │   ├── prompts/            # all LLM prompts as versioned .md files — never inline in code
 │   └── cli.py              # `adforge run brief.json`, `adforge render timeline.json`, ...
-├── review_app/             # streamlit UI
+├── adforge/api/            # FastAPI app over the pipeline (127.0.0.1 only)
+├── web/                    # React front end (Vite); types generated from the API schema
 ├── fixtures/               # test clips, test VO, test music, sample briefs, sample timelines
 ├── runs/                   # outputs, one folder per run (gitignored)
 └── tests/
@@ -76,7 +78,7 @@ This folder must contain everything needed to re-render without calling any API.
 6. Captions stay inside the safe zone: not in the top 250 px or bottom 400 px of a 1920 px frame.
 7. Keep functions small and typed. Log every FFmpeg command to `run.log`.
 8. No secrets in code or commits. Read keys from `.env`.
-9. After finishing a task: run `ruff check . && pytest`, then report what changed and how to verify it by eye.
+9. After finishing a task: run `ruff check . && pytest` (and in `web/`: `npm run lint && npm run typecheck && npm test && npm run build`), then report what changed and how to verify it by eye.
 10. Once a milestone plan is approved, save it as `docs/plans/M<n>.md` and commit it with that milestone.
 
 ## Useful commands
@@ -85,7 +87,8 @@ pytest -q
 ruff check . --fix && ruff format .
 python -m adforge.cli render fixtures/timelines/sample.json      # milestone 1+
 python -m adforge.cli run fixtures/briefs/running_shoe.json      # milestone 6+
-streamlit run review_app/app.py                                  # milestone 8
+python -m adforge.cli serve                                       # milestone 9: web app on :8000
+cd web && npm run dev                                            # dev UI on :5173 (proxies to :8000)
 ffprobe -v error -show_entries format=duration -of csv=p=0 render.mp4
 ffmpeg -i render.mp4 -af loudnorm=print_format=summary -f null -
 ```
