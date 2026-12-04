@@ -15,6 +15,16 @@ cp .env.example .env         # fill in keys; only the CLI ever uses them
 uv run python -m adforge.cli doctor
 ```
 
+## Render a timeline
+
+```
+uv run python -m adforge.cli render fixtures/timelines/sample.json   # → runs/<id>/render.mp4
+uv run python -m adforge.cli schema                                  # Timeline JSON schema
+```
+
+Each run folder (`runs/<id>/`) holds `timeline.json`, `assets/`, `render.mp4` and `run.log`,
+and can be re-rendered on its own.
+
 ## Development
 
 ```

@@ -26,12 +26,12 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 ---
 
 ## M1 — Renderer: timeline JSON → video
-- [ ] Pydantic `Timeline` model (see CLAUDE.md contracts) + JSON schema export
-- [ ] `render/video.py`: for each video segment → trim (in_point), scale/crop to 1080×1920, optional zoom (`zoompan` or `scale`+`crop` over time), then concatenate
-- [ ] Simple transitions: hard cut (default) and short crossfade (`xfade`)
-- [ ] Attach voiceover as the only audio track for now
-- [ ] `fixtures/timelines/sample.json`: hand-written timeline using 4 fixture clips
-- [ ] CLI: `adforge render <timeline.json>` → `runs/<id>/render.mp4`
+- [x] Pydantic `Timeline` model (see CLAUDE.md contracts) + JSON schema export
+- [x] `render/video.py`: for each video segment → trim (in_point), scale/crop to 1080×1920, optional zoom (`zoompan` or `scale`+`crop` over time), then concatenate
+- [x] Simple transitions: hard cut (default) and short crossfade (`xfade`)
+- [x] Attach voiceover as the only audio track for now
+- [x] `fixtures/timelines/sample.json`: hand-written timeline using 4 fixture clips
+- [x] CLI: `adforge render <timeline.json>` → `runs/<id>/render.mp4`
 
 **Gate:** sample timeline renders · ffprobe shows 1080×1920, 30 fps, correct duration (±0.1 s) · an invalid timeline fails with a readable error · you watch it and cuts land where the JSON says.
 

@@ -33,3 +33,32 @@ def test_module_entry_point() -> None:
     )
     assert result.returncode == 0
     assert "Usage" in result.stdout
+
+
+def test_render_invalid_timeline_exits_2(tmp_path) -> None:
+    bad = tmp_path / "bad.json"
+    bad.write_text(
+        '{"duration": 6, "tracks": {"video": ['
+        '{"start": 0, "end": 3, "source": "a.mp4"}, {"start": 3.5, "end": 6, "source": "b.mp4"}]}}'
+    )
+    result = runner.invoke(app, ["render", str(bad), "--runs-dir", str(tmp_path / "runs")])
+    assert result.exit_code == 2
+    assert "Invalid timeline" in result.output
+    assert "tracks.video[1]: starts at 3.50 but previous segment ends at 3.00" in result.output
+    assert "Traceback" not in result.output
+
+
+def test_render_missing_source_exits_2(tmp_path) -> None:
+    tl = tmp_path / "tl.json"
+    tl.write_text(
+        '{"duration": 1, "tracks": {"video": [{"start": 0, "end": 1, "source": "x.mp4"}]}}'
+    )
+    result = runner.invoke(app, ["render", str(tl), "--runs-dir", str(tmp_path / "runs")])
+    assert result.exit_code == 2
+    assert "file not found" in result.output
+
+
+def test_schema_prints_json() -> None:
+    result = runner.invoke(app, ["schema"])
+    assert result.exit_code == 0
+    assert '"title": "Timeline"' in result.output

@@ -77,6 +77,7 @@ This folder must contain everything needed to re-render without calling any API.
 7. Keep functions small and typed. Log every FFmpeg command to `run.log`.
 8. No secrets in code or commits. Read keys from `.env`.
 9. After finishing a task: run `ruff check . && pytest`, then report what changed and how to verify it by eye.
+10. Once a milestone plan is approved, save it as `docs/plans/M<n>.md` and commit it with that milestone.
 
 ## Useful commands
 ```

@@ -1,0 +1,9 @@
+{
+  "duration": 8.0,
+  "tracks": {
+    "video": [
+      {"start": 0.0, "end": 3.0, "source": "../clips/product_shoes_on_grass_with_bottle.mp4"},
+      {"start": 3.5, "end": 8.0, "source": "../clips/city_woman_running_sidewalk.mp4"}
+    ]
+  }
+}

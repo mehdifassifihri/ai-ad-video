@@ -43,13 +43,19 @@ def find_binary(name: str) -> str:
     return path
 
 
+def append_run_log(log_path: Path | None, line: str) -> None:
+    """Append a timestamped line to a run's run.log (no-op when log_path is None)."""
+    if log_path is None:
+        return
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with log_path.open("a", encoding="utf-8") as f:
+        f.write(f"{datetime.now().isoformat(timespec='seconds')} {line}\n")
+
+
 def _log_command(cmd: list[str], log_path: Path | None) -> None:
     line = shlex.join(cmd)
     logger.info("exec: %s", line)
-    if log_path is not None:
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-        with log_path.open("a", encoding="utf-8") as f:
-            f.write(f"{datetime.now().isoformat(timespec='seconds')} {line}\n")
+    append_run_log(log_path, line)
 
 
 def _run(cmd: list[str], log_path: Path | None) -> subprocess.CompletedProcess[str]:
